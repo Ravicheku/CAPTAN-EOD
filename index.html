@@ -1,0 +1,2978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TIU DC – Live Online Admin Master Dashboard</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --navy: #0f172a;
+      --navy-mid: #20252b;
+      --orange: #f47b20;
+      --orange-dark: #d96510;
+      --teal: #17617d;
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --green-border: #a7f3d0;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --radius: 14px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .num-tabular {
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Toast */
+    #toast-container {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+      pointer-events: none;
+    }
+    .toast-item {
+      pointer-events: auto;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      border-left: 4px solid var(--green);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      transition: all 0.25s ease;
+    }
+    .toast-item.error { background: #450a0a; border-left-color: #ef4444; }
+    .toast-item.info { border-left-color: var(--orange); }
+
+    /* Header */
+    header {
+      background: var(--navy);
+      color: #fff;
+      border-bottom: 4px solid var(--orange);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+    }
+    .header-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #f47b20, #ea580c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: #fff;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+    }
+    .status-pill.live {
+      background: #064e3b;
+      color: #a7f3d0;
+      border-color: #059669;
+    }
+    .status-pill.syncing {
+      background: #0c4a6e;
+      color: #bae6fd;
+      border-color: #0284c7;
+    }
+    .status-pill.err {
+      background: #450a0a;
+      color: #fecaca;
+      border-color: #dc2626;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+    }
+    .status-pill.live .dot { background: #34d399; }
+    .status-pill.syncing .dot { background: #38bdf8; }
+    .status-pill.err .dot { background: #f87171; }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .autosync-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .autosync-box select {
+      background: transparent;
+      color: #fff;
+      border: none;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+    }
+    .autosync-box select option { background: #0f172a; color: #fff; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #e2e8f0; }
+    .btn:active { transform: translateY(1px); }
+    .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn-green:hover { background: #047857; }
+    .btn-orange { background: var(--orange); color: #fff; border-color: var(--orange); }
+    .btn-orange:hover { background: var(--orange-dark); }
+    .btn-teal { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .btn-teal:hover { background: #114b61; }
+    .btn-dark { background: var(--navy-mid); color: #fff; border-color: #334155; }
+    .btn-dark:hover { background: #334155; }
+    .btn-red { background: #fef2f2; color: var(--red); border-color: #fecaca; }
+    .btn-red:hover { background: #fee2e2; }
+    .btn-whatsapp { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .btn-whatsapp:hover { background: #d1fae5; }
+    .btn-amber { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+    .btn-amber:hover { background: #fef3c7; }
+    .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 8px; }
+    .btn-icon {
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .btn-icon:hover { background: #f1f5f9; }
+    .btn-icon.del {
+      background: #fef2f2;
+      color: var(--red);
+      border-color: #fecaca;
+      font-weight: 700;
+    }
+    .btn-icon.del:hover { background: #fee2e2; }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    /* Alert Banner */
+    .setup-banner {
+      background: linear-gradient(135deg, #20252b 0%, #0f172a 60%, #17617d 100%);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid #334155;
+    }
+    .setup-banner h2 { margin: 0; font-size: 14px; font-weight: 800; }
+    .setup-banner p { margin: 3px 0 0; font-size: 12px; color: #cbd5e1; }
+
+    /* Toolbar */
+    .toolbar-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .field-group label {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .input, .select {
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+    }
+    .input:focus, .select:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 2px rgba(244, 123, 32, 0.15);
+    }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-strip {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* Roster Section */
+    .roster-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .roster-header h2 { margin: 0; font-size: 14px; font-weight: 800; color: var(--navy); }
+    .roster-header p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+    .roster-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .roster-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+    }
+    .roster-pill.done {
+      background: var(--green-bg);
+      color: #065f46;
+      border-color: var(--green-border);
+      cursor: pointer;
+    }
+    .roster-pill.done:hover { background: #d1fae5; }
+    .roster-pill.pending {
+      background: var(--amber-bg);
+      color: #92400e;
+      border-color: var(--amber-border);
+    }
+    .tag-pending {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: #fde68a;
+      color: #78350f;
+      text-transform: uppercase;
+    }
+
+    /* 9 KPI Cards Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--border-strong);
+    }
+    .kpi-card.orange { border-top-color: var(--orange); }
+    .kpi-card.green { border-top-color: var(--green); }
+    .kpi-card.amber { border-top-color: var(--amber); }
+    .kpi-card.teal { border-top-color: var(--teal); }
+    .kpi-card.red-alert { background: var(--red-bg); border-color: #f87171; border-top-color: var(--red); }
+    .kpi-card.green-hit { background: var(--green-bg); border-color: #34d399; border-top-color: var(--green); }
+
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--navy);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Tabs Panel */
+    .tabs-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .tabs-bar {
+      display: flex;
+      overflow-x: auto;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px 0;
+      gap: 4px;
+    }
+    .tab-btn {
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn:hover { color: var(--navy); }
+    .tab-btn.active {
+      color: var(--navy);
+      font-weight: 800;
+      border-bottom-color: var(--orange);
+    }
+    .badge-count {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    .panel-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fff;
+    }
+    .panel-header h3 { margin: 0; font-size: 14px; font-weight: 800; color: var(--navy); }
+    .panel-header p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; width: 100%; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+    thead th {
+      background: var(--navy-mid);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 10px 12px;
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr.clickable:hover { background: #fff7ed; cursor: pointer; }
+    tfoot td {
+      background: #f1f5f9;
+      font-weight: 800;
+      padding: 11px 12px;
+      border-top: 2px solid var(--border-strong);
+      color: var(--navy);
+    }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+
+    .rate-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .rate-pill.good { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+    .rate-pill.mid { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .rate-pill.neutral { background: #f1f5f9; color: #475569; }
+
+    .empty-box {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty-box h3 { margin: 0 0 6px; color: var(--navy); font-size: 15px; }
+
+    /* Denomination Grid */
+    .denom-layout {
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 18px;
+    }
+    @media (max-width: 960px) { .denom-layout { grid-template-columns: 1fr; } }
+
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .sub-card-head {
+      background: #fff;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sub-card-head h3 { margin: 0; font-size: 14px; font-weight: 800; }
+    .sub-card-head p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+    .sub-card-body { padding: 16px; }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 540px) { .notes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .note-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .note-box-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .note-pcs {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 11px;
+      color: #475569;
+    }
+    .note-val {
+      font-size: 16px;
+      font-weight: 800;
+      margin-top: 6px;
+      color: var(--navy);
+    }
+
+    .recon-summary-grid {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 540px) { .recon-summary-grid { grid-template-columns: 1fr; } }
+
+    .recon-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .recon-box .lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+    .recon-box .val { font-size: 16px; font-weight: 800; margin-top: 3px; }
+
+    .pay-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding: 14px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    @media (max-width: 640px) { .pay-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-dialog {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 780px;
+      width: 100%;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+    }
+    .modal-dialog.sm { max-width: 480px; }
+    .modal-dialog.md { max-width: 620px; }
+    .modal-head {
+      background: var(--navy-mid);
+      color: #fff;
+      padding: 14px 20px;
+      border-bottom: 4px solid var(--orange);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
+    .modal-head p { margin: 2px 0 0; font-size: 11px; color: #94a3b8; }
+    .modal-close {
+      background: #334155;
+      color: #fff;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      font-size: 12.5px;
+    }
+    .setup-box {
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .setup-box.sky { background: #f0f9ff; border-color: #bae6fd; }
+    .setup-box.emerald { background: #ecfdf5; border-color: #a7f3d0; }
+    .code-pre {
+      background: #0f172a;
+      color: #6ee7b7;
+      padding: 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      max-height: 260px;
+      margin: 0;
+    }
+
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .form-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .form-grid-7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    @media (max-width: 600px) {
+      .form-grid-4, .form-grid-5 { grid-template-columns: repeat(2, 1fr); }
+      .form-grid-7 { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    footer {
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 24px;
+    }
+
+    .print-only { display: none; }
+    @media print {
+      body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; padding: 12px 0; border-bottom: 2px solid #000; margin-bottom: 12px; }
+      .card, .kpi-card, .tabs-panel { box-shadow: none !important; border-color: #94a3b8 !important; }
+      th, td { border: 1px solid #94a3b8 !important; padding: 4px 6px !important; }
+      @page { size: A4 landscape; margin: 10mm; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast-container" class="no-print"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="no-print">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo-badge">TIU</div>
+        <div>
+          <div class="brand-title-row">
+            <h1>TIU DC – Live Online Admin Master Dashboard</h1>
+            <span id="live-status-badge" class="status-pill">
+              <span id="live-dot" class="dot"></span>
+              <span id="live-status-text">Offline / Not Linked</span>
+            </span>
+          </div>
+          <p>Real-Time Google Sheet Cloud Sync &bull; Direct Cloud Delete &amp; EOD Reconciliation</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="autosync-box">
+          <span>&#9889; Auto-Sync:</span>
+          <select id="auto-refresh-select" onchange="handleAutoRefreshChange()">
+            <option value="0">Off</option>
+            <option value="30" selected>30s</option>
+            <option value="60">60s</option>
+          </select>
+        </div>
+
+        <button id="btn-sync-now" onclick="syncFromCloud(false)" class="btn btn-green">
+          <span id="sync-now-icon">&#8635;</span>
+          <span>Sync Now</span>
+        </button>
+
+        <button onclick="openModal('setup-modal')" class="btn btn-orange">
+          <span>&#9729; Connect / Apps Script</span>
+        </button>
+
+        <button onclick="openEntryModal()" class="btn btn-dark">
+          <span>+ Manual Entry</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Print Header -->
+  <div class="print-only" style="max-width:1380px;margin:0 auto;padding:10px 20px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+      <div>
+        <h2 style="margin:0;font-size:18px;text-transform:uppercase;">TIU DC – Daily Office Master EOD &amp; COD Reconciliation Sheet</h2>
+        <p id="print-subtitle" style="margin:4px 0 0;font-size:12px;">Report Date: All Recorded Dates</p>
+      </div>
+      <div style="text-align:right;font-size:12px;">
+        <div>Generated: <span id="print-timestamp"></span></div>
+        <div>Target Delivery Strike Rate: <strong>&ge; 89.0%</strong> (Excl. Pickups)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main>
+
+    <!-- Quick Connection Banner -->
+    <div id="setup-alert-banner" class="setup-banner no-print">
+      <div>
+        <h2>&#128225; Live Google Sheet Sync Not Connected Yet</h2>
+        <p>Paste your Google Apps Script Web App URL once so every delivery boy's phone data automatically appears here live.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button onclick="loadDemoData()" class="btn btn-dark">Load Demo Data</button>
+        <button onclick="openModal('setup-modal')" class="btn btn-orange">Setup Live Sync &rarr;</button>
+      </div>
+    </div>
+
+    <!-- Filter & Action Toolbar -->
+    <section class="card no-print">
+      <div class="toolbar-top">
+        <div class="filter-row">
+          <div class="field-group">
+            <label for="filter-preset">Period / View</label>
+            <select id="filter-preset" onchange="handlePresetChange()" class="select">
+              <option value="all" selected>Show All / Latest Available</option>
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="single">Custom Single Date</option>
+              <option value="last7">Last 7 Days</option>
+              <option value="month">This Month</option>
+              <option value="range">Custom Date Range</option>
+            </select>
+          </div>
+
+          <div id="single-date-wrap" class="field-group hidden">
+            <label for="filter-date">Report Date</label>
+            <input type="date" id="filter-date" onchange="onManualDateInput()" class="input" />
+          </div>
+
+          <div id="range-date-wrap" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div class="field-group">
+              <label for="filter-start">From</label>
+              <input type="date" id="filter-start" onchange="renderDashboard()" class="input" />
+            </div>
+            <div class="field-group">
+              <label for="filter-end">To</label>
+              <input type="date" id="filter-end" onchange="renderDashboard()" class="input" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="filter-boy">Delivery Boy</label>
+            <select id="filter-boy" onchange="renderDashboard()" class="select" style="min-width:170px;">
+              <option value="ALL">All Delivery Boys</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button onclick="copyWhatsAppSummary()" class="btn btn-whatsapp">&#128242; Copy WhatsApp EOD</button>
+          <button onclick="exportMasterCSV()" class="btn">&#128196; Export CSV</button>
+          <button onclick="exportMasterJSON()" class="btn">&#11015; Backup JSON</button>
+          <button onclick="openModal('offline-import-modal')" class="btn">&#128229; Offline Import</button>
+          <button onclick="window.print()" class="btn btn-dark">&#128424; Print A4</button>
+        </div>
+      </div>
+
+      <div class="status-strip">
+        <div>
+          Showing <strong id="record-count-label" style="color:var(--navy)">0</strong> EOD reports &amp;
+          <strong id="payment-count-label" style="color:var(--navy)">0</strong> payment logs
+          <span id="last-sync-label">&bull; Waiting for sync</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button onclick="deleteAllFilteredFromSheet(event)" class="link-btn" style="color:var(--red)">Delete All Visible from Sheet</button>
+          <span>|</span>
+          <button onclick="confirmClearAllData(event)" class="link-btn" style="color:var(--muted)">Clear Local Cache</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daily Submission Status Roster Tracker -->
+    <section id="roster-tracker-section" class="card no-print">
+      <div class="roster-header">
+        <div>
+          <h2>&#9989; Daily Submission Status (<span id="roster-date-label">Today</span>)</h2>
+          <p>Track which delivery boys have uploaded their EOD report vs who is still pending</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-whatsapp-reminder" onclick="copyMissingBoysReminder()" class="btn btn-amber btn-sm">
+            &#128242; Copy Pending Reminder
+          </button>
+          <button onclick="openModal('roster-modal')" class="btn btn-sm">
+            &#9998; Edit Boy List
+          </button>
+        </div>
+      </div>
+      <div id="roster-pills-container" class="roster-pills"></div>
+    </section>
+
+    <!-- Top 9 Operational KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card orange">
+        <div class="kpi-label">Assigned</div>
+        <div id="kpi-assigned" class="kpi-val num-tabular">0</div>
+        <div class="kpi-sub">Total OFD</div>
+      </div>
+
+      <div class="kpi-card green">
+        <div class="kpi-label">Delivered</div>
+        <div id="kpi-delivered" class="kpi-val num-tabular" style="color:var(--green)">0</div>
+        <div class="kpi-sub">Completed</div>
+      </div>
+
+      <div class="kpi-card amber">
+        <div class="kpi-label">Pending</div>
+        <div id="kpi-pending" class="kpi-val num-tabular" style="color:var(--amber)">0</div>
+        <div class="kpi-sub">Undelivered</div>
+      </div>
+
+      <div id="kpi-rate-card" class="kpi-card">
+        <div class="kpi-label">Delivery %</div>
+        <div id="kpi-rate" class="kpi-val num-tabular">0.0%</div>
+        <div id="kpi-rate-badge" class="kpi-sub">Target &ge; 89%</div>
+      </div>
+
+      <div class="kpi-card teal">
+        <div class="kpi-label">Pickups</div>
+        <div class="kpi-val num-tabular" style="color:var(--teal)">
+          <span id="kpi-pickups">0</span>
+          <span style="font-size:12px;color:var(--muted);font-weight:600;">(<span id="kpi-packed">0</span> pkd)</span>
+        </div>
+        <div class="kpi-sub">Excl. from %</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Total COD</div>
+        <div id="kpi-total-cod" class="kpi-val num-tabular">₹0</div>
+        <div class="kpi-sub">Cash + UPI</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">COD Cash</div>
+        <div id="kpi-cash" class="kpi-val num-tabular" style="color:var(--green)">₹0</div>
+        <div class="kpi-sub">Physical Cash</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Account / UPI</div>
+        <div id="kpi-upi" class="kpi-val num-tabular" style="color:var(--teal)">₹0</div>
+        <div class="kpi-sub">Digital / QR</div>
+      </div>
+
+      <div id="kpi-short-card" class="kpi-card">
+        <div class="kpi-label">Total Short</div>
+        <div id="kpi-short" class="kpi-val num-tabular">₹0</div>
+        <div class="kpi-sub">Pay Logs: <strong id="kpi-payments-total">₹0</strong></div>
+      </div>
+    </section>
+
+    <!-- 4 Operational Views Panel -->
+    <div class="tabs-panel">
+      <div class="tabs-bar no-print">
+        <button id="nav-tab-eod" onclick="switchMainTab('eod')" class="tab-btn active">
+          <span>1. Boy-Wise Daily EOD (All Fields)</span>
+        </button>
+        <button id="nav-tab-denom" onclick="switchMainTab('denom')" class="tab-btn">
+          <span>2. Cash Denomination &amp; CDM</span>
+        </button>
+        <button id="nav-tab-payments" onclick="switchMainTab('payments')" class="tab-btn">
+          <span>3. Payment History &amp; UTR Log</span>
+          <span id="tab-payment-badge" class="badge-count num-tabular">0</span>
+        </button>
+        <button id="nav-tab-trends" onclick="switchMainTab('trends')" class="tab-btn">
+          <span>4. Cumulative Boy Leaderboard</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: BOY-WISE DAILY EOD TABLE -->
+      <div id="view-tab-eod">
+        <div class="panel-header">
+          <div>
+            <h3>All Delivery Boys Combined EOD Sheet</h3>
+            <p>Click any row to inspect details &bull; Use <strong>Delete</strong> to remove a row from both Dashboard &amp; Google Sheet</p>
+          </div>
+          <div class="no-print">
+            <input type="text" id="table-search" oninput="renderDashboard()" placeholder="Search boy or remarks..." class="input" style="width:220px;" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Delivery Boy</th>
+                <th class="text-right">Assigned</th>
+                <th class="text-right">Delivered</th>
+                <th class="text-right">Pending</th>
+                <th class="text-center">Del %</th>
+                <th class="text-right">Pickups</th>
+                <th class="text-right">Packed</th>
+                <th class="text-right">Total COD</th>
+                <th class="text-right">Account/UPI</th>
+                <th class="text-right">Cash Coll.</th>
+                <th class="text-right">Denom Total</th>
+                <th class="text-right">Short (₹)</th>
+                <th>Remarks</th>
+                <th class="text-center no-print">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="reports-tbody"></tbody>
+            <tfoot id="reports-tfoot"></tfoot>
+          </table>
+        </div>
+
+        <div id="empty-state" class="empty-box hidden">
+          <h3>No EOD Reports Found for Selected Period</h3>
+          <p style="font-size:12px;max-width:460px;margin:6px auto 14px;">
+            Click <strong>Sync Now</strong> to pull live reports from your connected Google Sheet, or switch Period to <strong>Show All / Latest Available</strong>.
+          </p>
+          <div class="no-print" style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <button onclick="syncFromCloud(false)" class="btn btn-green">&#8635; Sync Live Sheet</button>
+            <button onclick="openModal('setup-modal')" class="btn btn-orange">Setup Google Apps Script</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CASH DENOMINATION & OFFICE CDM -->
+      <div id="view-tab-denom" class="hidden">
+        <div class="denom-layout">
+          <div class="sub-card">
+            <div class="sub-card-head">
+              <div>
+                <h3>Combined Office Cash Bundle Calculator</h3>
+                <p>Total pieces of each currency note summed across all filtered delivery boys</p>
+              </div>
+              <span id="denom-status-pill" class="rate-pill neutral">No Cash Data</span>
+            </div>
+            <div class="sub-card-body">
+              <div id="denom-grid" class="notes-grid"></div>
+
+              <div class="recon-summary-grid">
+                <div class="recon-box">
+                  <div class="lbl">Expected COD Cash</div>
+                  <div id="recon-expected-cash" class="val num-tabular">₹0</div>
+                </div>
+                <div class="recon-box">
+                  <div class="lbl">Counted Denom Total</div>
+                  <div id="recon-denom-total" class="val num-tabular" style="color:var(--green)">₹0</div>
+                </div>
+                <div id="recon-diff-box" class="recon-box">
+                  <div class="lbl">Bundle Variance</div>
+                  <div id="recon-diff" class="val num-tabular">₹0</div>
+                </div>
+              </div>
+
+              <div id="denom-mismatch-list" class="hidden" style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;color:#92400e;"></div>
+            </div>
+          </div>
+
+          <div class="sub-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <div class="sub-card-head">
+                <div>
+                  <h3>Office CDM / Bank Deposit Verification</h3>
+                  <p>Verify physical cash counted at TIU DC office before CDM deposit</p>
+                </div>
+              </div>
+              <div class="sub-card-body" style="display:flex;flex-direction:column;gap:12px;">
+                <div class="field-group">
+                  <label for="office-physical-cash">Actual Physical Cash Counted at Office (₹)</label>
+                  <input type="number" id="office-physical-cash" oninput="updateOfficeDepositCheck()" placeholder="Enter actual cash counted..." class="input num-tabular" style="width:100%;font-size:14px;" />
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="recon-box" style="background:#f0f9ff;border-color:#bae6fd;">
+                    <div class="lbl" style="color:var(--teal)">System Cash Expected</div>
+                    <div id="office-expected-display" class="val num-tabular">₹0</div>
+                  </div>
+                  <div id="office-deposit-diff-card" class="recon-box">
+                    <div class="lbl">Office Drawer Diff</div>
+                    <div id="office-deposit-diff" class="val num-tabular">₹0</div>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label for="office-cdm-ref">Bank / CDM Deposit Slip or UTR Reference</label>
+                  <input type="text" id="office-cdm-ref" oninput="saveOfficeMeta()" placeholder="e.g., SBI/HDFC CDM ₹42,500 Slip #88392" class="input" style="width:100%;" />
+                </div>
+              </div>
+            </div>
+            <div style="padding:10px 16px;background:#fff;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">
+              <span>Saved locally per date</span>
+              <button onclick="autoFillOfficeCash()" class="link-btn" style="color:var(--teal)">Match Expected Cash</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PAYMENT HISTORY & UTR LOG -->
+      <div id="view-tab-payments" class="hidden">
+        <div class="panel-header">
+          <div>
+            <h3>All Delivery Boys Payment &amp; Settlement Entries</h3>
+            <p>Individual Cash handovers, Account/UPI transfers &amp; Bank deposits logged on boys' phones</p>
+          </div>
+          <div class="no-print">
+            <select id="payment-mode-filter" onchange="renderPaymentsTab()" class="select">
+              <option value="ALL">All Payment Modes</option>
+              <option value="Cash">Cash</option>
+              <option value="Account / UPI">Account / UPI</option>
+              <option value="Bank Deposit">Bank Deposit</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="payment-mode-summary" class="pay-summary-grid"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Delivery Boy</th>
+                <th>Payment Mode</th>
+                <th class="text-right">Amount (₹)</th>
+                <th>Reference / UTR</th>
+                <th>Received By</th>
+                <th>Remarks</th>
+                <th class="text-center no-print">Action</th>
+              </tr>
+            </thead>
+            <tbody id="payments-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="payments-empty-state" class="empty-box hidden">
+          No individual payment log entries found for the selected filter.
+        </div>
+      </div>
+
+      <!-- TAB 4: CUMULATIVE BOY LEADERBOARD -->
+      <div id="view-tab-trends" class="hidden">
+        <div class="panel-header">
+          <div>
+            <h3>Cumulative Delivery Boy Performance Leaderboard</h3>
+            <p>Aggregated totals per boy across the selected period</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Delivery Boy</th>
+                <th class="text-center">Days Worked</th>
+                <th class="text-right">Total Assigned</th>
+                <th class="text-right">Total Delivered</th>
+                <th class="text-right">Total Pending</th>
+                <th class="text-center">Cumulative Del %</th>
+                <th class="text-right">Total Pickups</th>
+                <th class="text-right">Total COD</th>
+                <th class="text-right">Total Short</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="no-print">
+    TIU DC Live Operations Center &bull; Direct Google Sheets Cloud Sync + Cloud Delete Ready
+  </footer>
+
+  <!-- MODAL 1: SETUP & GOOGLE APPS SCRIPT -->
+  <div id="setup-modal" class="modal-backdrop hidden no-print">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <h3>&#9729; Live Online Sync Setup &amp; Google Apps Script</h3>
+          <p>Supports automatic replacement on re-upload AND permanent row deletion from Google Sheets</p>
+        </div>
+        <button onclick="closeModal('setup-modal')" class="modal-close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="setup-box sky">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <strong style="font-size:13px;color:#0c4a6e;">Step 1: Paste Your Google Apps Script Web App URL</strong>
+            <button onclick="copyShareableAdminLink()" class="link-btn" style="color:var(--teal)">Copy Admin Bookmark Link</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="url" id="gsheet-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                   oninput="updateBoyShareLinkPreview()" class="input num-tabular" style="flex:1;min-width:240px;" />
+            <button onclick="saveAndConnectUrl()" class="btn btn-green">Save &amp; Sync Live</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <button id="btn-test-conn" onclick="runConnectionSelfTest()" class="btn btn-teal btn-sm">
+              Test Connection
+            </button>
+            <span id="test-conn-result" style="font-size:11px;font-weight:700;"></span>
+          </div>
+        </div>
+
+        <div class="setup-box emerald">
+          <strong style="font-size:13px;color:#064e3b;">Step 2: Send 1-Click Setup Link to Delivery Boys</strong>
+          <p style="margin:0;font-size:11.5px;color:#065f46;">
+            Boys don't need to enter any URL! Send this link on your WhatsApp group—when a boy opens it once, their phone connects permanently.
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="boy-share-link-output" readonly value="https://ravicheku.github.io/TIU-DC-DELIVERY/"
+                   class="input num-tabular" style="flex:1;min-width:220px;" />
+            <button onclick="copyBoyWhatsAppLink()" class="btn btn-dark btn-sm">Copy Link</button>
+            <button onclick="shareBoyLinkOnWhatsApp()" class="btn btn-green btn-sm">Share on WhatsApp</button>
+          </div>
+        </div>
+
+        <div class="setup-box">
+          <strong style="font-size:13px;color:var(--navy);">Step 3: Update Apps Script Once to Enable Direct Google Sheet Delete</strong>
+          <ol style="margin:0;padding-left:18px;line-height:1.6;">
+            <li>Open your <strong>Google Sheet &rarr; Extensions &rarr; Apps Script</strong>.</li>
+            <li>Replace all code in <code>Code.gs</code> with the updated script below and click <strong>Save (Ctrl+S)</strong>.</li>
+            <li>Click <strong>Deploy &rarr; New Deployment</strong> &rarr; Type: <strong>Web app</strong> (<em>Execute as:</em> <strong>Me</strong>, <em>Who has access:</em> <strong>Anyone</strong>) &rarr; <strong>Deploy</strong>.</li>
+            <li>Copy the new <code>/exec</code> URL, paste it in Step 1 above, and click <strong>Save &amp; Sync Live</strong>.</li>
+          </ol>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:13px;">Updated Google Apps Script with Direct Cloud Delete (<code>Code.gs</code>)</strong>
+            <button onclick="copyAppsScriptCode()" class="btn btn-dark btn-sm">Copy Google Apps Script Code</button>
+          </div>
+          <pre id="apps-script-code" class="code-pre">// TIU DC Delivery Boy App + Live Admin Dashboard Backend (Code.gs)
+// Supports: Upsert (replaces old row on re-upload), Direct Delete from Admin Dashboard, and JSONP/JSON read.
+
+const REPORTS_SHEET = "Reports";
+const PAYMENTS_SHEET = "Payments";
+const TZ = "Asia/Kolkata";
+
+function getOrCreateSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let repSheet = ss.getSheetByName(REPORTS_SHEET);
+  if (!repSheet) {
+    repSheet = ss.insertSheet(REPORTS_SHEET);
+    repSheet.appendRow([
+      "Timestamp", "Date", "BoyName", "Hub",
+      "Assigned", "Delivered", "Pending", "DeliveryPct",
+      "Pickups", "Packed", "TotalDeliveredPacked",
+      "TotalCOD", "AccountUPI", "CodCash", "Short",
+      "Note500", "Note200", "Note100", "Note50", "Note20", "Note10", "Coins", "DenomTotal",
+      "Remarks", "RawJSON"
+    ]);
+    repSheet.setFrozenRows(1);
+  }
+  let paySheet = ss.getSheetByName(PAYMENTS_SHEET);
+  if (!paySheet) {
+    paySheet = ss.insertSheet(PAYMENTS_SHEET);
+    paySheet.appendRow([
+      "Timestamp", "Date", "BoyName", "PaymentMode", "Amount",
+      "ReferenceUTR", "ReceivedBy", "Remarks", "RawJSON"
+    ]);
+    paySheet.setFrozenRows(1);
+  }
+  return { repSheet, paySheet };
+}
+
+function normalizeDateStr(val) {
+  if (!val) return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd");
+  if (val instanceof Date) return Utilities.formatDate(val, TZ, "yyyy-MM-dd");
+  const s = String(val).trim().replace(/^'/, "");
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  if (/^\d{2}[\/\-]\d{2}[\/\-]\d{4}$/.test(s)) {
+    const p = s.split(/[\/\-]/);
+    return p[2] + "-" + p[1] + "-" + p[0];
+  }
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) return Utilities.formatDate(parsed, TZ, "yyyy-MM-dd");
+  return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd");
+}
+
+function deleteReportFromSheet(repSheet, dateVal, boyVal) {
+  const targetDate = normalizeDateStr(dateVal);
+  const targetBoy = String(boyVal || "").trim().toLowerCase();
+  if (!targetDate || !targetBoy) return;
+
+  const existing = repSheet.getDataRange().getValues();
+  for (let i = existing.length - 1; i >= 1; i--) {
+    const rowDate = normalizeDateStr(existing[i][1]);
+    const rowBoy = String(existing[i][2] || "").trim().toLowerCase();
+    if (rowDate === targetDate && rowBoy === targetBoy) {
+      repSheet.deleteRow(i + 1);
+    }
+  }
+}
+
+function deletePaymentFromSheet(paySheet, p) {
+  const targetDate = normalizeDateStr(p.date);
+  const targetBoy = String(p.boyName || p.boy || "").trim().toLowerCase();
+  const targetMode = String(p.paymentMode || p.mode || "").trim();
+  const targetAmt = Number(p.amount || 0);
+  const targetRef = String(p.referenceUtr || p.ref || "").trim();
+
+  const existing = paySheet.getDataRange().getValues();
+  for (let i = existing.length - 1; i >= 1; i--) {
+    if (normalizeDateStr(existing[i][1]) === targetDate &&
+        String(existing[i][2] || "").trim().toLowerCase() === targetBoy &&
+        String(existing[i][3] || "").trim() === targetMode &&
+        Number(existing[i][4] || 0) === targetAmt &&
+        String(existing[i][5] || "").trim() === targetRef) {
+      paySheet.deleteRow(i + 1);
+    }
+  }
+}
+
+function upsertReport(repSheet, r, fallbackDevice) {
+  const dateStr = normalizeDateStr(r.date || r.Date || r.reportDate);
+  const boyName = String(r.boy || r.boyName || r.BoyName || r.boy_name || r.name || fallbackDevice || "").trim();
+  if (!boyName) return;
+
+  const hub = String(r.hub || r.Hub || "TIU DC");
+  const assigned = Number(r.assigned || r.Assigned || r.ofd || 0);
+  const delivered = Number(r.delivered || r.Delivered || r.del || 0);
+  const pending = r.pending !== undefined ? Number(r.pending) : Math.max(0, assigned - delivered);
+  const delPct = assigned > 0 ? Number(((delivered / assigned) * 100).toFixed(2)) : 0;
+  const pickups = Number(r.picked || r.pickups || r.Pickups || r.pickup || 0);
+  const packed = Number(r.packed || r.Packed || 0);
+  const totalDeliveredPacked = r.totalDeliveredPacked !== undefined ? Number(r.totalDeliveredPacked) : (delivered + packed);
+
+  const totalCod = Number(r.codTotal || r.totalCod || r.TotalCOD || r.cod || 0);
+  const upi = Number(r.codUpi || r.upi || r.AccountUPI || r.account || 0);
+  const cash = Number(r.codCash || r.cash || r.CodCash || 0);
+  const shortVal = r.shortAmount !== undefined ? Number(r.shortAmount)
+                 : (r.short !== undefined ? Number(r.short) : (upi + cash - totalCod));
+
+  const d500 = Number(r.n500 || r.d500 || r.Note500 || 0);
+  const d200 = Number(r.n200 || r.d200 || r.Note200 || 0);
+  const d100 = Number(r.n100 || r.d100 || r.Note100 || 0);
+  const d50  = Number(r.n50  || r.d50  || r.Note50  || 0);
+  const d20  = Number(r.n20  || r.d20  || r.Note20  || 0);
+  const d10  = Number(r.n10  || r.d10  || r.Note10  || 0);
+  const coins = Number(r.coins || r.Coins || 0);
+  const calcDenom = d500*500 + d200*200 + d100*100 + d50*50 + d20*20 + d10*10 + coins;
+  const denomTotal = calcDenom > 0 ? calcDenom : Number(r.denominationTotal || r.denomTotal || r.DenomTotal || 0);
+  const remarks = String(r.remarks || r.Remarks || r.notes || "");
+  const nowIso = new Date().toISOString();
+
+  const rowValues = [
+    nowIso, "'" + dateStr, boyName, hub,
+    assigned, delivered, pending, delPct,
+    pickups, packed, totalDeliveredPacked,
+    totalCod, upi, cash, shortVal,
+    d500, d200, d100, d50, d20, d10, coins, denomTotal,
+    remarks, JSON.stringify(r)
+  ];
+
+  deleteReportFromSheet(repSheet, dateStr, boyName);
+  repSheet.appendRow(rowValues);
+}
+
+function insertPayment(paySheet, p, fallbackDevice) {
+  const dateStr = normalizeDateStr(p.date || p.Date);
+  const boyName = String(p.boy || p.boyName || p.BoyName || fallbackDevice || "").trim();
+  const mode = String(p.mode || p.paymentMode || p.PaymentMode || "Cash").trim();
+  const amount = Number(p.amount || p.Amount || 0);
+  const ref = String(p.ref || p.utr || p.reference || p.ReferenceUTR || "").trim();
+  const receivedBy = String(p.receivedBy || p.ReceivedBy || "").trim();
+  const remarks = String(p.remarks || p.Remarks || "").trim();
+  const nowIso = new Date().toISOString();
+
+  if (!boyName && amount === 0) return;
+  const existing = paySheet.getDataRange().getValues();
+  for (let i = 1; i < existing.length; i++) {
+    if (normalizeDateStr(existing[i][1]) === dateStr &&
+        String(existing[i][2]).trim().toLowerCase() === boyName.toLowerCase() &&
+        String(existing[i][3]).trim() === mode &&
+        Number(existing[i][4]) === amount &&
+        String(existing[i][5]).trim() === ref) {
+      return;
+    }
+  }
+  paySheet.appendRow([
+    nowIso, "'" + dateStr, boyName, mode, amount, ref, receivedBy, remarks, JSON.stringify(p)
+  ]);
+}
+
+function doPost(e) {
+  try {
+    const { repSheet, paySheet } = getOrCreateSheets();
+    let rawText = "{}";
+    if (e && e.parameter && e.parameter.payload) rawText = e.parameter.payload;
+    else if (e && e.postData && e.postData.contents) rawText = e.postData.contents;
+
+    const payload = JSON.parse(rawText);
+
+    // Handle direct deletion from Admin Dashboard
+    if (payload.action === "deleteReport") {
+      deleteReportFromSheet(repSheet, payload.date, payload.boy);
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, deleted: true })).setMimeType(ContentService.MimeType.JSON);
+    }
+    if (payload.action === "deleteBulkReports" && Array.isArray(payload.items)) {
+      payload.items.forEach(it => deleteReportFromSheet(repSheet, it.date, it.boy));
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, deleted: payload.items.length })).setMimeType(ContentService.MimeType.JSON);
+    }
+    if (payload.action === "deletePayment" && payload.payment) {
+      deletePaymentFromSheet(paySheet, payload.payment);
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, deleted: true })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    const device = String(payload.device || "");
+    if (Array.isArray(payload)) {
+      payload.forEach(item => upsertReport(repSheet, item, device));
+    } else {
+      if (payload.report) upsertReport(repSheet, payload.report, device);
+      if (Array.isArray(payload.reports)) payload.reports.forEach(r => upsertReport(repSheet, r, device));
+      if (Array.isArray(payload.payments)) payload.payments.forEach(p => insertPayment(paySheet, p, device));
+      if (payload.boy || payload.boyName || payload.assigned !== undefined) upsertReport(repSheet, payload, device);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, status: "ok" })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.toString() })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  const { repSheet, paySheet } = getOrCreateSheets();
+  const action = e && e.parameter && e.parameter.action ? String(e.parameter.action) : "list";
+  const callback = e && e.parameter && e.parameter.callback ? String(e.parameter.callback).replace(/[^a-zA-Z0-9_]/g, "") : "";
+
+  if (action === "deleteReport") {
+    deleteReportFromSheet(repSheet, e.parameter.date, e.parameter.boy);
+    const outDel = JSON.stringify({ ok: true, deleted: true });
+    if (callback) return ContentService.createTextOutput(callback + "(" + outDel + ")").setMimeType(ContentService.MimeType.JAVASCRIPT);
+    return ContentService.createTextOutput(outDel).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  const filterDate = e && e.parameter && e.parameter.date ? normalizeDateStr(e.parameter.date) : "";
+  const repRows = repSheet.getDataRange().getValues();
+  const reports = [];
+  for (let i = 1; i < repRows.length; i++) {
+    const r = repRows[i];
+    const d = normalizeDateStr(r[1]);
+    if (filterDate && d !== filterDate) continue;
+    reports.push({
+      timestamp: String(r[0] || ""), date: d, boy: String(r[2] || ""), boyName: String(r[2] || ""),
+      hub: String(r[3] || "TIU DC"), assigned: Number(r[4] || 0), delivered: Number(r[5] || 0),
+      pending: Number(r[6] || 0), percentage: Number(r[7] || 0), picked: Number(r[8] || 0),
+      packed: Number(r[9] || 0), totalDeliveredPacked: Number(r[10] || 0), codTotal: Number(r[11] || 0),
+      codUpi: Number(r[12] || 0), codCash: Number(r[13] || 0), shortAmount: Number(r[14] || 0),
+      n500: Number(r[15] || 0), n200: Number(r[16] || 0), n100: Number(r[17] || 0),
+      n50: Number(r[18] || 0), n20: Number(r[19] || 0), n10: Number(r[20] || 0),
+      coins: Number(r[21] || 0), denominationTotal: Number(r[22] || 0), remarks: String(r[23] || "")
+    });
+  }
+
+  const payRows = paySheet.getDataRange().getValues();
+  const payments = [];
+  for (let i = 1; i < payRows.length; i++) {
+    const p = payRows[i];
+    const d = normalizeDateStr(p[1]);
+    if (filterDate && d !== filterDate) continue;
+    payments.push({
+      timestamp: String(p[0] || ""), date: d, boy: String(p[2] || ""), mode: String(p[3] || "Cash"),
+      amount: Number(p[4] || 0), ref: String(p[5] || ""), receivedBy: String(p[6] || ""), remarks: String(p[7] || "")
+    });
+  }
+
+  const outJson = JSON.stringify({ ok: true, status: "ok", reports: reports, payments: payments });
+  if (callback) return ContentService.createTextOutput(callback + "(" + outJson + ")").setMimeType(ContentService.MimeType.JAVASCRIPT);
+  return ContentService.createTextOutput(outJson).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: BOY REPORT DETAIL -->
+  <div id="detail-modal" class="modal-backdrop hidden no-print">
+    <div class="modal-dialog md">
+      <div class="modal-head">
+        <div>
+          <h3 id="detail-boy-name">Boy Report Details</h3>
+          <p id="detail-date-sub">Date &amp; Sync Timestamp</p>
+        </div>
+        <button onclick="closeModal('detail-modal')" class="modal-close">&times;</button>
+      </div>
+      <div id="detail-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: ROSTER MANAGER -->
+  <div id="roster-modal" class="modal-backdrop hidden no-print">
+    <div class="modal-dialog sm">
+      <div class="modal-head">
+        <div>
+          <h3>Manage Delivery Boy Roster</h3>
+          <p>Add or remove names from the daily status bar</p>
+        </div>
+        <button onclick="closeModal('roster-modal')" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="new-roster-boy" placeholder="Enter boy's exact name (e.g., Ravi)" class="input" style="flex:1;" />
+          <button onclick="addRosterBoy()" class="btn btn-orange">Add</button>
+        </div>
+        <div id="roster-edit-list" style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border);">
+          <button onclick="syncRosterFromHistory()" class="link-btn" style="color:var(--teal)">Auto-Import Names from Reports</button>
+          <button onclick="closeModal('roster-modal')" class="btn btn-dark">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: OFFLINE IMPORT -->
+  <div id="offline-import-modal" class="modal-backdrop hidden no-print">
+    <div class="modal-dialog md">
+      <div class="modal-head">
+        <div>
+          <h3>Offline Multi-File CSV / JSON Import</h3>
+          <p>Fallback option if a boy's phone had no internet and sent a CSV/JSON file</p>
+        </div>
+        <button onclick="closeModal('offline-import-modal')" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div onclick="document.getElementById('multi-file-input').click()"
+             style="border:2px dashed #fdba74;background:#fff7ed;border-radius:14px;padding:24px;text-align:center;cursor:pointer;">
+          <input type="file" id="multi-file-input" multiple accept=".csv,.json,.txt" class="hidden" onchange="handleMultiFileUpload(event)" />
+          <strong style="font-size:14px;color:var(--navy);display:block;">Select Multiple CSV / JSON Files</strong>
+          <span style="font-size:12px;color:var(--muted);">Automatically parses and merges all selected boy files</span>
+        </div>
+        <div class="field-group">
+          <label>Or Paste CSV / JSON Text</label>
+          <textarea id="paste-import-area" rows="4" class="input num-tabular" style="width:100%;"></textarea>
+          <button onclick="handlePasteImport()" class="btn btn-orange" style="margin-top:8px;">Parse &amp; Merge</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: MANUAL ADD / EDIT ENTRY -->
+  <div id="entry-modal" class="modal-backdrop hidden no-print">
+    <div class="modal-dialog md">
+      <div class="modal-head">
+        <div>
+          <h3 id="entry-modal-title">Add / Edit Delivery Boy EOD Report</h3>
+          <p>Manual override or office-side EOD entry</p>
+        </div>
+        <button onclick="closeModal('entry-modal')" class="modal-close">&times;</button>
+      </div>
+      <form id="entry-form" onsubmit="saveManualEntry(event)" class="modal-body">
+        <input type="hidden" id="edit-record-id" />
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label>Report Date *</label>
+            <input type="date" id="form-date" required class="input" style="width:100%;" />
+          </div>
+          <div class="field-group">
+            <label>Delivery Boy Name *</label>
+            <input type="text" id="form-boy" required placeholder="e.g., Ravi" class="input" style="width:100%;" />
+          </div>
+        </div>
+
+        <div class="setup-box">
+          <strong style="font-size:11px;text-transform:uppercase;color:var(--navy);">Shipment Performance</strong>
+          <div class="form-grid-5">
+            <div class="field-group"><label>Assigned *</label><input type="number" id="form-assigned" min="0" value="0" required oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+            <div class="field-group"><label>Delivered *</label><input type="number" id="form-delivered" min="0" value="0" required oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+            <div class="field-group"><label>Pending</label><input type="number" id="form-pending" readonly class="input num-tabular" style="width:100%;background:#f1f5f9;" /></div>
+            <div class="field-group"><label>Pickups</label><input type="number" id="form-pickups" min="0" value="0" oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+            <div class="field-group"><label>Packed</label><input type="number" id="form-packed" min="0" value="0" oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);display:flex;justify-content:space-between;">
+            <span>Strike Rate (Excl. Pickups): <strong id="form-rate-preview">0.0%</strong></span>
+            <span>Target: &ge; 89.0%</span>
+          </div>
+        </div>
+
+        <div class="setup-box emerald">
+          <strong style="font-size:11px;text-transform:uppercase;color:#064e3b;">COD Collection &amp; Settlement (₹)</strong>
+          <div class="form-grid-4">
+            <div class="field-group"><label>Total COD (₹) *</label><input type="number" id="form-total-cod" min="0" value="0" required oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+            <div class="field-group"><label>Account / UPI (₹)</label><input type="number" id="form-upi" min="0" value="0" oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+            <div class="field-group"><label>Cash Coll. (₹)</label><input type="number" id="form-cash" min="0" value="0" oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+            <div class="field-group"><label>Short (₹)</label><input type="number" id="form-short" readonly class="input num-tabular" style="width:100%;background:#f1f5f9;" /></div>
+          </div>
+        </div>
+
+        <div class="setup-box">
+          <div style="display:flex;justify-content:space-between;">
+            <strong style="font-size:11px;text-transform:uppercase;">Cash Denomination Notes</strong>
+            <strong style="font-size:11px;color:var(--green);">Total: <span id="form-denom-total" class="num-tabular">₹0</span></strong>
+          </div>
+          <div class="form-grid-7">
+            <div class="field-group"><label>₹500</label><input type="number" id="d-500" min="0" value="0" oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+            <div class="field-group"><label>₹200</label><input type="number" id="d-200" min="0" value="0" oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+            <div class="field-group"><label>₹100</label><input type="number" id="d-100" min="0" value="0" oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+            <div class="field-group"><label>₹50</label><input type="number" id="d-50" min="0" value="0" oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+            <div class="field-group"><label>₹20</label><input type="number" id="d-20" min="0" value="0" oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+            <div class="field-group"><label>₹10</label><input type="number" id="d-10" min="0" value="0" oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+            <div class="field-group"><label>Coins</label><input type="number" id="d-coins" min="0" value="0" oninput="recalcEntryModal()" class="input num-tabular" style="width:100%;" /></div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Remarks / Pending Reason</label>
+          <input type="text" id="form-remarks" placeholder="e.g., 2 customer rescheduled" class="input" style="width:100%;" />
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--border);">
+          <button type="button" onclick="closeModal('entry-modal')" class="btn">Cancel</button>
+          <button type="submit" class="btn btn-green">Save Boy Report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'tiu_dc_live_reports_v3';
+    const PAYMENTS_KEY = 'tiu_dc_live_payments_v3';
+    const META_STORAGE_KEY = 'tiu_dc_admin_office_meta_v3';
+    const ROSTER_STORAGE_KEY = 'tiu_dc_boy_roster_v3';
+    const GSHEET_URL_KEY = 'tiu_dc_live_gsheet_url';
+
+    let reportsDB = [];
+    let paymentsDB = [];
+    let officeMetaDB = {};
+    let rosterList = [];
+    let autoRefreshTimer = null;
+
+    function getDateOffsetStr(daysOffset = 0) {
+      const now = new Date();
+      now.setDate(now.getDate() + daysOffset);
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+    function getTodayStr() { return getDateOffsetStr(0); }
+
+    function formatINR(num) {
+      const val = Number(num) || 0;
+      const sign = val < 0 ? '-' : '';
+      return sign + '₹' + Math.abs(Math.round(val)).toLocaleString('en-IN');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = `toast-item ${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 250);
+      }, 3500);
+    }
+
+    function updateConnectionUI(isLinked, isSyncing = false, errorMsg = '') {
+      const badge = document.getElementById('live-status-badge');
+      const text = document.getElementById('live-status-text');
+      const alertBanner = document.getElementById('setup-alert-banner');
+
+      if (alertBanner) alertBanner.classList.toggle('hidden', Boolean(isLinked));
+      if (!badge || !text) return;
+
+      if (!isLinked) {
+        badge.className = 'status-pill';
+        text.textContent = 'Offline / Not Linked';
+      } else if (isSyncing) {
+        badge.className = 'status-pill syncing';
+        text.textContent = 'Syncing Live...';
+      } else if (errorMsg) {
+        badge.className = 'status-pill err';
+        text.textContent = 'Sync Error';
+      } else {
+        badge.className = 'status-pill live';
+        text.textContent = 'Live Connected';
+      }
+    }
+
+    function saveDB() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(reportsDB));
+        localStorage.setItem(PAYMENTS_KEY, JSON.stringify(paymentsDB));
+        localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(rosterList));
+      } catch (e) {}
+    }
+
+    function normalizeDateVal(rawDate) {
+      if (!rawDate) return getTodayStr();
+      const s = String(rawDate).trim().replace(/^'/, '');
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      if (/^\d{2}[\/\-]\d{2}[\/\-]\d{4}$/.test(s)) {
+        const parts = s.split(/[\/\-]/);
+        return `${parts[2]}-${String(parts[1]).padStart(2, '0')}-${String(parts[0]).padStart(2, '0')}`;
+      }
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      return getTodayStr();
+    }
+
+    function normalizeRecord(raw) {
+      const pick = (...keys) => {
+        for (const k of keys) {
+          if (raw[k] !== undefined && raw[k] !== null && String(raw[k]).trim() !== '') return raw[k];
+        }
+        return undefined;
+      };
+
+      const dateVal = normalizeDateVal(pick('date', 'Date', 'reportDate', 'Report Date'));
+      const boyName = String(pick('boy', 'boyName', 'BoyName', 'boy_name', 'Delivery Boy', 'DeliveryBoy', 'name', 'Name') || 'Unknown Boy').trim();
+      const hub = String(pick('hub', 'Hub', 'phoneId', 'PhoneId', 'device') || 'TIU DC').trim();
+      const timestamp = String(pick('timestamp', 'Timestamp', 'updatedAt') || '').trim();
+
+      const assigned = Math.max(0, Number(pick('assigned', 'Assigned', 'ofd', 'OFD') || 0));
+      const delivered = Math.max(0, Number(pick('delivered', 'Delivered', 'del', 'DEL') || 0));
+      const rawPending = pick('pending', 'Pending', 'pend', 'undelivered');
+      const pending = rawPending !== undefined ? Math.max(0, Number(rawPending)) : Math.max(0, assigned - delivered);
+
+      const pickups = Math.max(0, Number(pick('picked', 'pickups', 'Pickups', 'pickup', 'Pickup', 'Picked up') || 0));
+      const packed = Math.max(0, Number(pick('packed', 'Packed', 'pack') || 0));
+      const totalDeliveredPacked = Number(pick('totalDeliveredPacked', 'TotalDeliveredPacked') || (delivered + packed));
+
+      const totalCod = Math.max(0, Number(pick('codTotal', 'totalCod', 'TotalCOD', 'Total COD', 'COD total', 'cod', 'COD') || 0));
+      const upi = Math.max(0, Number(pick('codUpi', 'upi', 'AccountUPI', 'UPI', 'COD UPI', 'account', 'Account', 'Account/UPI') || 0));
+      const cash = Math.max(0, Number(pick('codCash', 'cash', 'CodCash', 'COD cash', 'Cash', 'cashCollected', 'Cash Collected') || 0));
+
+      const rawShort = pick('shortAmount', 'short', 'Short', 'shortage', 'Shortage');
+      const shortVal = rawShort !== undefined ? Number(rawShort) : (upi + cash - totalCod);
+
+      const d500 = Math.max(0, Number(pick('n500', 'd500', 'Note500', 'D500', '500') || 0));
+      const d200 = Math.max(0, Number(pick('n200', 'd200', 'Note200', 'D200', '200') || 0));
+      const d100 = Math.max(0, Number(pick('n100', 'd100', 'Note100', 'D100', '100') || 0));
+      const d50  = Math.max(0, Number(pick('n50',  'd50',  'Note50',  'D50',  '50')  || 0));
+      const d20  = Math.max(0, Number(pick('n20',  'd20',  'Note20',  'D20',  '20')  || 0));
+      const d10  = Math.max(0, Number(pick('n10',  'd10',  'Note10',  'D10',  '10')  || 0));
+      const coins = Math.max(0, Number(pick('coins', 'Coins', 'coin') || 0));
+
+      const calcDenom = (d500 * 500) + (d200 * 200) + (d100 * 100) + (d50 * 50) + (d20 * 20) + (d10 * 10) + coins;
+      const rawDenom = pick('denominationTotal', 'denomTotal', 'DenomTotal', 'Denom Total', 'Denomination total');
+      const denomTotal = calcDenom > 0 ? calcDenom : Number(rawDenom || 0);
+
+      const remarks = String(pick('remarks', 'Remarks', 'note', 'notes') || '').trim();
+      const id = `${dateVal}__${boyName.toLowerCase().replace(/\s+/g, '_')}`;
+
+      return {
+        id, date: dateVal, boyName, hub, timestamp,
+        assigned, delivered, pending, pickups, packed, totalDeliveredPacked,
+        totalCod, upi, cash, short: shortVal,
+        d500, d200, d100, d50, d20, d10, coins, denomTotal, remarks
+      };
+    }
+
+    function normalizePayment(raw) {
+      const dateVal = normalizeDateVal(raw.date || raw.Date);
+      const boyName = String(raw.boy || raw.boyName || raw.BoyName || raw.name || 'Unknown Boy').trim();
+      const paymentMode = String(raw.mode || raw.paymentMode || raw.PaymentMode || 'Cash').trim();
+      const amount = Math.max(0, Number(raw.amount || raw.Amount || 0));
+      const referenceUtr = String(raw.ref || raw.referenceUtr || raw.ReferenceUTR || raw.utr || '').trim();
+      const receivedBy = String(raw.receivedBy || raw.ReceivedBy || '').trim();
+      const remarks = String(raw.remarks || raw.Remarks || '').trim();
+      const timestamp = String(raw.timestamp || raw.Timestamp || '').trim();
+      const id = `${dateVal}__${boyName.toLowerCase()}__${paymentMode}__${amount}__${referenceUtr}`;
+      return { id, date: dateVal, boyName, paymentMode, amount, referenceUtr, receivedBy, remarks, timestamp };
+    }
+
+    function mergeAllData(incomingReports = [], incomingPayments = [], replaceFromCloud = false) {
+      if (replaceFromCloud) {
+        // Mirror Google Sheet state cleanly so deleted cloud rows don't reappear
+        const map = new Map();
+        incomingReports.forEach(raw => {
+          const rec = normalizeRecord(raw);
+          if (rec.boyName && rec.boyName !== 'Unknown Boy') map.set(rec.id, rec);
+        });
+        reportsDB = Array.from(map.values());
+
+        const payMap = new Map();
+        incomingPayments.forEach(raw => {
+          const pay = normalizePayment(raw);
+          if (pay.boyName || pay.amount > 0) payMap.set(pay.id, pay);
+        });
+        paymentsDB = Array.from(payMap.values());
+      } else {
+        incomingReports.forEach(raw => {
+          const rec = normalizeRecord(raw);
+          if (!rec.boyName || rec.boyName === 'Unknown Boy') return;
+          const idx = reportsDB.findIndex(r => r.id === rec.id);
+          if (idx >= 0) reportsDB[idx] = rec;
+          else reportsDB.push(rec);
+        });
+        incomingPayments.forEach(raw => {
+          const pay = normalizePayment(raw);
+          if (!pay.boyName && pay.amount === 0) return;
+          const idx = paymentsDB.findIndex(p => p.id === pay.id);
+          if (idx >= 0) paymentsDB[idx] = pay;
+          else paymentsDB.push(pay);
+        });
+      }
+
+      const existingLower = new Set(rosterList.map(n => n.toLowerCase()));
+      reportsDB.forEach(r => {
+        if (r.boyName && r.boyName !== 'Admin Connection Test' && !existingLower.has(r.boyName.toLowerCase())) {
+          rosterList.push(r.boyName);
+          existingLower.add(r.boyName.toLowerCase());
+        }
+      });
+
+      saveDB();
+      populateBoyFilterDropdown();
+      renderDashboard();
+    }
+
+    function loadDB() {
+      try {
+        reportsDB = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        paymentsDB = JSON.parse(localStorage.getItem(PAYMENTS_KEY) || '[]');
+        officeMetaDB = JSON.parse(localStorage.getItem(META_STORAGE_KEY) || '{}');
+        const savedRoster = JSON.parse(localStorage.getItem(ROSTER_STORAGE_KEY) || 'null');
+        if (Array.isArray(savedRoster)) rosterList = savedRoster;
+      } catch (e) {
+        reportsDB = []; paymentsDB = []; officeMetaDB = {};
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const urlFromQuery = params.get('syncUrl') || params.get('sync');
+      if (urlFromQuery && urlFromQuery.trim().startsWith('https://script.google.com/macros/s/')) {
+        localStorage.setItem(GSHEET_URL_KEY, urlFromQuery.trim());
+      }
+
+      const savedUrl = localStorage.getItem(GSHEET_URL_KEY) || '';
+      const inputEl = document.getElementById('gsheet-url-input');
+      if (inputEl) inputEl.value = savedUrl;
+      updateBoyShareLinkPreview();
+      updateConnectionUI(Boolean(savedUrl));
+    }
+
+    function fetchJsonpFallback(baseUrl, queryParams = 'action=list') {
+      return new Promise((resolve, reject) => {
+        const cbName = 'tiuAdminCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        const timer = setTimeout(() => { cleanup(); reject(new Error('Request timed out')); }, 12000);
+        function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
+        window[cbName] = (data) => { cleanup(); resolve(data); };
+        script.onerror = () => { cleanup(); reject(new Error('Script load error')); };
+        const sep = baseUrl.includes('?') ? '&' : '?';
+        script.src = `${baseUrl}${sep}${queryParams}&callback=${cbName}&t=${Date.now()}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function syncFromCloud(silent = false) {
+      const url = (localStorage.getItem(GSHEET_URL_KEY) || '').trim();
+      if (!url) {
+        if (!silent) openModal('setup-modal');
+        return;
+      }
+
+      updateConnectionUI(true, true);
+
+      try {
+        let data = null;
+        try {
+          const sep = url.includes('?') ? '&' : '?';
+          const res = await fetch(`${url}${sep}action=list&t=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          data = await res.json();
+        } catch (fetchErr) {
+          data = await fetchJsonpFallback(url, 'action=list');
+        }
+
+        const incomingReports = Array.isArray(data) ? data : (data.reports || data.records || []);
+        const incomingPayments = Array.isArray(data.payments) ? data.payments : [];
+
+        mergeAllData(incomingReports, incomingPayments, true);
+
+        const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const lastSyncEl = document.getElementById('last-sync-label');
+        if (lastSyncEl) lastSyncEl.textContent = `• Live synced at ${nowTime}`;
+        updateConnectionUI(true, false);
+
+        if (!silent) {
+          showToast(`Live Sync Complete: ${incomingReports.length} reports loaded.`, 'success');
+        }
+      } catch (err) {
+        updateConnectionUI(true, false, err.message);
+        const lastSyncEl = document.getElementById('last-sync-label');
+        if (lastSyncEl) lastSyncEl.textContent = `• Sync failed (${err.message})`;
+        if (!silent) showToast('Live Sync failed. Open Connect / Apps Script to verify URL.', 'error');
+      }
+    }
+
+    // DIRECT DELETE FROM BOTH LOCAL DASHBOARD AND GOOGLE SHEET
+    async function deleteRecord(id) {
+      const rec = reportsDB.find(r => r.id === id);
+      if (!rec) return;
+
+      // Remove immediately from local dashboard
+      reportsDB = reportsDB.filter(r => r.id !== id);
+      saveDB();
+      populateBoyFilterDropdown();
+      renderDashboard();
+
+      const url = (localStorage.getItem(GSHEET_URL_KEY) || '').trim();
+      if (!url) {
+        showToast(`Deleted ${rec.boyName} (${rec.date}) from local dashboard.`, 'info');
+        return;
+      }
+
+      showToast(`Deleting ${rec.boyName} (${rec.date}) from Google Sheet...`, 'info');
+      try {
+        // 1. Send POST deleteReport
+        const body = new URLSearchParams();
+        body.set('payload', JSON.stringify({
+          action: 'deleteReport',
+          date: rec.date,
+          boy: rec.boyName
+        }));
+        await fetch(url, { method: 'POST', mode: 'no-cors', body });
+
+        // 2. Also send JSONP GET deleteReport as backup for instant confirmation
+        try {
+          await fetchJsonpFallback(url, `action=deleteReport&date=${encodeURIComponent(rec.date)}&boy=${encodeURIComponent(rec.boyName)}`);
+        } catch (e) {}
+
+        showToast(`✓ Deleted ${rec.boyName} (${rec.date}) from Dashboard & Google Sheet!`, 'success');
+      } catch (err) {
+        showToast(`Removed locally. Update Apps Script Code.gs if row returns on sync.`, 'error');
+      }
+    }
+
+    let bulkDelTimer = null;
+    async function deleteAllFilteredFromSheet(evt) {
+      const btn = evt.target;
+      const filtered = getFilteredReports();
+      if (!filtered.length) {
+        showToast('No reports visible to delete.', 'info');
+        return;
+      }
+
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `Confirm Delete All (${filtered.length} rows)?`;
+        clearTimeout(bulkDelTimer);
+        bulkDelTimer = setTimeout(() => {
+          btn.dataset.armed = 'false';
+          btn.textContent = 'Delete All Visible from Sheet';
+        }, 4000);
+        return;
+      }
+
+      btn.dataset.armed = 'false';
+      btn.textContent = 'Delete All Visible from Sheet';
+
+      const itemsToDelete = filtered.map(r => ({ date: r.date, boy: r.boyName }));
+      const deleteIds = new Set(filtered.map(r => r.id));
+
+      reportsDB = reportsDB.filter(r => !deleteIds.has(r.id));
+      saveDB();
+      populateBoyFilterDropdown();
+      renderDashboard();
+
+      const url = (localStorage.getItem(GSHEET_URL_KEY) || '').trim();
+      if (!url) {
+        showToast(`Deleted ${itemsToDelete.length} reports locally.`, 'info');
+        return;
+      }
+
+      showToast(`Deleting ${itemsToDelete.length} reports from Google Sheet...`, 'info');
+      try {
+        const body = new URLSearchParams();
+        body.set('payload', JSON.stringify({
+          action: 'deleteBulkReports',
+          items: itemsToDelete
+        }));
+        await fetch(url, { method: 'POST', mode: 'no-cors', body });
+
+        // Also send individual JSONP delete calls so even older deployments or strict CORS delete cleanly
+        for (const it of itemsToDelete) {
+          try {
+            await fetchJsonpFallback(url, `action=deleteReport&date=${encodeURIComponent(it.date)}&boy=${encodeURIComponent(it.boy)}`);
+          } catch (e) {}
+        }
+
+        showToast(`✓ Permanently deleted ${itemsToDelete.length} reports from Google Sheet!`, 'success');
+      } catch (e) {
+        showToast('Deleted locally. Re-deploy Code.gs if Google Sheet still holds rows.', 'error');
+      }
+    }
+
+    async function deletePaymentRecord(id) {
+      const pay = paymentsDB.find(p => p.id === id);
+      if (!pay) return;
+      paymentsDB = paymentsDB.filter(p => p.id !== id);
+      saveDB();
+      renderDashboard();
+
+      const url = (localStorage.getItem(GSHEET_URL_KEY) || '').trim();
+      if (url) {
+        const body = new URLSearchParams();
+        body.set('payload', JSON.stringify({ action: 'deletePayment', payment: pay }));
+        fetch(url, { method: 'POST', mode: 'no-cors', body }).catch(() => {});
+      }
+      showToast(`Deleted payment log (${pay.boyName} • ${formatINR(pay.amount)}).`, 'info');
+    }
+
+    function updateBoyShareLinkPreview() {
+      const url = (document.getElementById('gsheet-url-input')?.value || '').trim();
+      const baseBoyApp = 'https://ravicheku.github.io/TIU-DC-DELIVERY/';
+      const out = document.getElementById('boy-share-link-output');
+      if (out) out.value = url ? `${baseBoyApp}?sync=${encodeURIComponent(url)}` : baseBoyApp;
+    }
+
+    function copyBoyWhatsAppLink() {
+      updateBoyShareLinkPreview();
+      copyTextFallback(document.getElementById('boy-share-link-output').value);
+      showToast('1-Click Delivery Boy Setup Link copied!', 'success');
+    }
+
+    function shareBoyLinkOnWhatsApp() {
+      updateBoyShareLinkPreview();
+      const link = document.getElementById('boy-share-link-output').value;
+      const text = `TIU DC Delivery Boys – Tap this link once to connect your app to the Office Admin Dashboard:\n${link}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    async function runConnectionSelfTest() {
+      const url = document.getElementById('gsheet-url-input').value.trim();
+      const statusEl = document.getElementById('test-conn-result');
+      const btn = document.getElementById('btn-test-conn');
+      if (!url || !url.startsWith('https://script.google.com/macros/s/')) {
+        statusEl.textContent = 'Paste a valid Google Apps Script /exec URL first.';
+        statusEl.style.color = 'var(--red)';
+        return;
+      }
+      localStorage.setItem(GSHEET_URL_KEY, url);
+      updateBoyShareLinkPreview();
+      updateConnectionUI(true, true);
+
+      btn.disabled = true;
+      statusEl.textContent = 'Checking connection with Google Sheet...';
+      statusEl.style.color = 'var(--teal)';
+
+      try {
+        const data = await fetchJsonpFallback(url, 'action=list');
+        if (data && data.ok) {
+          statusEl.textContent = `✓ Connected! (${(data.reports || []).length} reports in sheet)`;
+          statusEl.style.color = 'var(--green)';
+          updateConnectionUI(true, false);
+          syncFromCloud(true);
+        } else {
+          statusEl.textContent = 'Connected, check sheet permissions.';
+          statusEl.style.color = 'var(--amber)';
+        }
+      } catch (err) {
+        statusEl.textContent = 'Failed: ' + err.message;
+        statusEl.style.color = 'var(--red)';
+        updateConnectionUI(true, false, err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function saveAndConnectUrl() {
+      const url = document.getElementById('gsheet-url-input').value.trim();
+      if (!url || !url.startsWith('http')) {
+        showToast('Please paste a valid Google Apps Script Web App URL.', 'error');
+        return;
+      }
+      localStorage.setItem(GSHEET_URL_KEY, url);
+      updateBoyShareLinkPreview();
+      updateConnectionUI(true, false);
+      closeModal('setup-modal');
+      syncFromCloud(false);
+    }
+
+    function copyShareableAdminLink() {
+      const url = document.getElementById('gsheet-url-input').value.trim();
+      if (!url) { showToast('Paste your Web App URL first.', 'error'); return; }
+      const base = window.location.href.split('?')[0];
+      copyTextFallback(`${base}?syncUrl=${encodeURIComponent(url)}`);
+      showToast('Admin Bookmark Link copied!', 'success');
+    }
+
+    function handleAutoRefreshChange() {
+      if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+      const sec = Number(document.getElementById('auto-refresh-select').value) || 0;
+      if (sec > 0) {
+        autoRefreshTimer = setInterval(() => {
+          if (localStorage.getItem(GSHEET_URL_KEY)) syncFromCloud(true);
+        }, sec * 1000);
+      }
+    }
+
+    function handlePresetChange() {
+      const preset = document.getElementById('filter-preset').value;
+      const singleWrap = document.getElementById('single-date-wrap');
+      const rangeWrap = document.getElementById('range-date-wrap');
+      singleWrap.classList.add('hidden');
+      rangeWrap.classList.add('hidden');
+
+      if (preset === 'today') {
+        singleWrap.classList.remove('hidden');
+        document.getElementById('filter-date').value = getTodayStr();
+      } else if (preset === 'yesterday') {
+        singleWrap.classList.remove('hidden');
+        document.getElementById('filter-date').value = getDateOffsetStr(-1);
+      } else if (preset === 'single') {
+        singleWrap.classList.remove('hidden');
+        if (!document.getElementById('filter-date').value) document.getElementById('filter-date').value = getTodayStr();
+      } else if (preset === 'last7') {
+        rangeWrap.classList.remove('hidden');
+        document.getElementById('filter-start').value = getDateOffsetStr(-6);
+        document.getElementById('filter-end').value = getTodayStr();
+      } else if (preset === 'month') {
+        rangeWrap.classList.remove('hidden');
+        const today = getTodayStr();
+        document.getElementById('filter-start').value = today.slice(0, 8) + '01';
+        document.getElementById('filter-end').value = today;
+      } else if (preset === 'range') {
+        rangeWrap.classList.remove('hidden');
+      }
+      renderDashboard();
+    }
+
+    function onManualDateInput() {
+      const val = document.getElementById('filter-date').value;
+      if (val === getTodayStr()) document.getElementById('filter-preset').value = 'today';
+      else if (val === getDateOffsetStr(-1)) document.getElementById('filter-preset').value = 'yesterday';
+      else document.getElementById('filter-preset').value = 'single';
+      renderDashboard();
+    }
+
+    function populateBoyFilterDropdown() {
+      const select = document.getElementById('filter-boy');
+      const currentVal = select.value;
+      const allNames = new Set([...rosterList, ...reportsDB.map(r => r.boyName), ...paymentsDB.map(p => p.boyName)]);
+      const uniqueBoys = [...allNames].filter(Boolean).sort((a, b) => a.localeCompare(b));
+
+      select.innerHTML = `<option value="ALL">All Delivery Boys (${uniqueBoys.length})</option>`;
+      uniqueBoys.forEach(boy => {
+        const opt = document.createElement('option');
+        opt.value = boy;
+        opt.textContent = boy;
+        select.appendChild(opt);
+      });
+      if (uniqueBoys.includes(currentVal)) select.value = currentVal;
+    }
+
+    function matchesDateFilter(dateStr) {
+      const preset = document.getElementById('filter-preset').value;
+      if (preset === 'all') return true;
+      if (preset === 'today' || preset === 'yesterday' || preset === 'single') {
+        const target = document.getElementById('filter-date').value;
+        return !target || dateStr === target;
+      }
+      const start = document.getElementById('filter-start').value;
+      const end = document.getElementById('filter-end').value;
+      if (start && dateStr < start) return false;
+      if (end && dateStr > end) return false;
+      return true;
+    }
+
+    function getFilteredReports() {
+      const boyFilter = document.getElementById('filter-boy').value;
+      const searchQ = (document.getElementById('table-search')?.value || '').trim().toLowerCase();
+      return reportsDB.filter(r => {
+        if (!matchesDateFilter(r.date)) return false;
+        if (boyFilter !== 'ALL' && r.boyName !== boyFilter) return false;
+        if (searchQ && !`${r.boyName} ${r.remarks} ${r.date}`.toLowerCase().includes(searchQ)) return false;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date) || a.boyName.localeCompare(b.boyName));
+    }
+
+    function getFilteredPayments() {
+      const boyFilter = document.getElementById('filter-boy').value;
+      return paymentsDB.filter(p => {
+        if (!matchesDateFilter(p.date)) return false;
+        if (boyFilter !== 'ALL' && p.boyName !== boyFilter) return false;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date) || b.timestamp.localeCompare(a.timestamp));
+    }
+
+    function renderDashboard() {
+      const filteredReports = getFilteredReports();
+      const filteredPayments = getFilteredPayments();
+
+      document.getElementById('record-count-label').textContent = filteredReports.length;
+      document.getElementById('payment-count-label').textContent = filteredPayments.length;
+      document.getElementById('tab-payment-badge').textContent = filteredPayments.length;
+
+      const preset = document.getElementById('filter-preset').value;
+      const printLabel = (preset === 'today' || preset === 'yesterday' || preset === 'single')
+        ? `Report Date: ${document.getElementById('filter-date').value}`
+        : preset === 'all' ? 'Period: All Recorded Dates'
+        : `Period: ${document.getElementById('filter-start').value} to ${document.getElementById('filter-end').value}`;
+      document.getElementById('print-subtitle').textContent = printLabel;
+      document.getElementById('print-timestamp').textContent = new Date().toLocaleString('en-IN');
+
+      renderRosterTracker();
+
+      const totals = filteredReports.reduce((acc, r) => {
+        acc.assigned += r.assigned; acc.delivered += r.delivered; acc.pending += r.pending;
+        acc.pickups += r.pickups; acc.packed += r.packed; acc.totalCod += r.totalCod;
+        acc.upi += r.upi; acc.cash += r.cash; acc.short += r.short;
+        acc.d500 += r.d500; acc.d200 += r.d200; acc.d100 += r.d100;
+        acc.d50 += r.d50; acc.d20 += r.d20; acc.d10 += r.d10; acc.coins += r.coins;
+        acc.denomTotal += r.denomTotal;
+        return acc;
+      }, { assigned: 0, delivered: 0, pending: 0, pickups: 0, packed: 0, totalCod: 0, upi: 0, cash: 0, short: 0, d500: 0, d200: 0, d100: 0, d50: 0, d20: 0, d10: 0, coins: 0, denomTotal: 0 });
+
+      const totalPaymentsLogged = filteredPayments.reduce((s, p) => s + p.amount, 0);
+      const teamRate = totals.assigned > 0 ? (totals.delivered / totals.assigned) * 100 : 0;
+
+      document.getElementById('kpi-assigned').textContent = totals.assigned.toLocaleString('en-IN');
+      document.getElementById('kpi-delivered').textContent = totals.delivered.toLocaleString('en-IN');
+      document.getElementById('kpi-pending').textContent = totals.pending.toLocaleString('en-IN');
+      document.getElementById('kpi-rate').textContent = `${teamRate.toFixed(1)}%`;
+
+      const rateCard = document.getElementById('kpi-rate-card');
+      const rateBadge = document.getElementById('kpi-rate-badge');
+      if (totals.assigned === 0) {
+        rateCard.className = 'kpi-card';
+        rateBadge.style.color = 'var(--muted)';
+        rateBadge.textContent = 'Target ≥ 89%';
+      } else if (teamRate >= 89) {
+        rateCard.className = 'kpi-card green-hit';
+        rateBadge.style.color = 'var(--green)';
+        rateBadge.style.fontWeight = '700';
+        rateBadge.textContent = '✓ Target Hit (≥89%)';
+      } else {
+        rateCard.className = 'kpi-card amber';
+        rateBadge.style.color = 'var(--amber)';
+        rateBadge.style.fontWeight = '700';
+        rateBadge.textContent = 'Below 89%';
+      }
+
+      document.getElementById('kpi-pickups').textContent = totals.pickups.toLocaleString('en-IN');
+      document.getElementById('kpi-packed').textContent = totals.packed.toLocaleString('en-IN');
+      document.getElementById('kpi-total-cod').textContent = formatINR(totals.totalCod);
+      document.getElementById('kpi-cash').textContent = formatINR(totals.cash);
+      document.getElementById('kpi-upi').textContent = formatINR(totals.upi);
+      document.getElementById('kpi-payments-total').textContent = formatINR(totalPaymentsLogged);
+
+      const shortCard = document.getElementById('kpi-short-card');
+      const shortValEl = document.getElementById('kpi-short');
+      shortValEl.textContent = formatINR(totals.short);
+      if (totals.short > 0) {
+        shortCard.className = 'kpi-card red-alert';
+        shortValEl.style.color = 'var(--red)';
+      } else {
+        shortCard.className = 'kpi-card';
+        shortValEl.style.color = 'var(--green)';
+      }
+
+      renderEodTable(filteredReports, totals, teamRate);
+      renderDenominationTab(filteredReports, totals);
+      renderPaymentsTab(filteredPayments);
+      renderLeaderboardTab(filteredReports);
+    }
+
+    function getActiveRosterTargetDate() {
+      const preset = document.getElementById('filter-preset').value;
+      if (preset === 'today' || preset === 'yesterday' || preset === 'single') {
+        return document.getElementById('filter-date').value || getTodayStr();
+      }
+      if (reportsDB.length > 0) {
+        const sortedDates = reportsDB.map(r => r.date).sort();
+        return sortedDates[sortedDates.length - 1];
+      }
+      return getTodayStr();
+    }
+
+    function renderRosterTracker() {
+      const section = document.getElementById('roster-tracker-section');
+      if (!rosterList.length) { section.classList.add('hidden'); return; }
+      section.classList.remove('hidden');
+
+      const targetDate = getActiveRosterTargetDate();
+      document.getElementById('roster-date-label').textContent = targetDate;
+
+      const submittedMap = new Map();
+      reportsDB.filter(r => r.date === targetDate).forEach(r => submittedMap.set(r.boyName.toLowerCase(), r));
+
+      const container = document.getElementById('roster-pills-container');
+      let missingCount = 0;
+
+      container.innerHTML = rosterList.map(name => {
+        const rec = submittedMap.get(name.toLowerCase());
+        if (rec) {
+          const pct = rec.assigned > 0 ? ((rec.delivered / rec.assigned) * 100).toFixed(0) : '0';
+          return `<button onclick="openDetailModal('${rec.id}')" class="roster-pill done">&#10003; ${escapeHtml(name)} <span class="num-tabular">(${rec.delivered}/${rec.assigned} &bull; ${pct}%)</span></button>`;
+        } else {
+          missingCount++;
+          return `<span class="roster-pill pending">&#9203; ${escapeHtml(name)} <span class="tag-pending">Pending</span></span>`;
+        }
+      }).join('');
+
+      document.getElementById('btn-whatsapp-reminder').classList.toggle('hidden', missingCount === 0);
+    }
+
+    function copyMissingBoysReminder() {
+      const targetDate = getActiveRosterTargetDate();
+      const submittedSet = new Set(reportsDB.filter(r => r.date === targetDate).map(r => r.boyName.toLowerCase()));
+      const missing = rosterList.filter(name => !submittedSet.has(name.toLowerCase()));
+      if (!missing.length) { showToast('All boys have submitted their EOD reports!', 'success'); return; }
+      const msg = [
+        `*TIU DC EOD REMINDER (${targetDate})*`,
+        `Please upload your Daily EOD & COD report to Admin Dashboard immediately:`,
+        ...missing.map((n, i) => `${i + 1}. ${n}`),
+        `App Link: https://ravicheku.github.io/TIU-DC-DELIVERY/`
+      ].join('\n');
+      copyTextFallback(msg);
+      showToast(`WhatsApp reminder copied for ${missing.length} pending boy(s)!`, 'success');
+    }
+
+    function renderEodTable(filtered, totals, teamRate) {
+      const tbody = document.getElementById('reports-tbody');
+      const tfoot = document.getElementById('reports-tfoot');
+      const emptyState = document.getElementById('empty-state');
+
+      if (!filtered.length) {
+        tbody.innerHTML = ''; tfoot.innerHTML = ''; emptyState.classList.remove('hidden'); return;
+      }
+      emptyState.classList.add('hidden');
+
+      tbody.innerHTML = filtered.map(r => {
+        const delPct = r.assigned > 0 ? (r.delivered / r.assigned) * 100 : 0;
+        const badgeCls = r.assigned === 0 ? 'neutral' : (delPct >= 89 ? 'good' : 'mid');
+        const shortStyle = r.short > 0 ? 'color:var(--red);font-weight:800;background:#fef2f2;' : 'color:var(--muted);';
+        return `
+          <tr onclick="openDetailModal('${r.id}')" class="clickable">
+            <td class="num-tabular" style="color:var(--muted)">${r.date}</td>
+            <td style="font-weight:700;color:var(--navy)">${escapeHtml(r.boyName)}</td>
+            <td class="text-right num-tabular">${r.assigned}</td>
+            <td class="text-right num-tabular" style="font-weight:700;color:var(--green)">${r.delivered}</td>
+            <td class="text-right num-tabular" style="font-weight:700;color:${r.pending > 0 ? 'var(--amber)' : 'var(--muted)'}">${r.pending}</td>
+            <td class="text-center"><span class="rate-pill ${badgeCls} num-tabular">${delPct.toFixed(1)}%</span></td>
+            <td class="text-right num-tabular" style="color:var(--teal);font-weight:600">${r.pickups}</td>
+            <td class="text-right num-tabular">${r.packed}</td>
+            <td class="text-right num-tabular" style="font-weight:700">${formatINR(r.totalCod)}</td>
+            <td class="text-right num-tabular" style="color:var(--teal);font-weight:600">${formatINR(r.upi)}</td>
+            <td class="text-right num-tabular" style="color:var(--green);font-weight:700">${formatINR(r.cash)}</td>
+            <td class="text-right num-tabular">${formatINR(r.denomTotal)}</td>
+            <td class="text-right num-tabular" style="${shortStyle}">${r.short > 0 ? formatINR(r.short) : '₹0'}</td>
+            <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);" title="${escapeHtml(r.remarks)}">${r.remarks ? escapeHtml(r.remarks) : '—'}</td>
+            <td class="text-center no-print" onclick="event.stopPropagation()" style="white-space:nowrap;">
+              <button onclick="openEntryModal('${r.id}')" class="btn-icon" title="Edit">&#9998; Edit</button>
+              <button onclick="deleteRecord('${r.id}')" class="btn-icon del" title="Delete from Dashboard & Google Sheet">&#128465; Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const totalBadgeCls = teamRate >= 89 ? 'good' : 'mid';
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="2" style="text-transform:uppercase;font-size:11px;">Team Totals (${filtered.length} Reports)</td>
+          <td class="text-right num-tabular">${totals.assigned}</td>
+          <td class="text-right num-tabular" style="color:var(--green)">${totals.delivered}</td>
+          <td class="text-right num-tabular" style="color:var(--amber)">${totals.pending}</td>
+          <td class="text-center"><span class="rate-pill ${totalBadgeCls} num-tabular">${teamRate.toFixed(1)}%</span></td>
+          <td class="text-right num-tabular" style="color:var(--teal)">${totals.pickups}</td>
+          <td class="text-right num-tabular">${totals.packed}</td>
+          <td class="text-right num-tabular">${formatINR(totals.totalCod)}</td>
+          <td class="text-right num-tabular" style="color:var(--teal)">${formatINR(totals.upi)}</td>
+          <td class="text-right num-tabular" style="color:var(--green)">${formatINR(totals.cash)}</td>
+          <td class="text-right num-tabular">${formatINR(totals.denomTotal)}</td>
+          <td class="text-right num-tabular" style="color:${totals.short > 0 ? 'var(--red)' : 'var(--green)'}">${formatINR(totals.short)}</td>
+          <td></td>
+          <td class="no-print"></td>
+        </tr>
+      `;
+    }
+
+    function renderDenominationTab(filtered, totals) {
+      const denoms = [
+        { label: '₹500', count: totals.d500, val: totals.d500 * 500 },
+        { label: '₹200', count: totals.d200, val: totals.d200 * 200 },
+        { label: '₹100', count: totals.d100, val: totals.d100 * 100 },
+        { label: '₹50',  count: totals.d50,  val: totals.d50 * 50 },
+        { label: '₹20',  count: totals.d20,  val: totals.d20 * 20 },
+        { label: '₹10',  count: totals.d10,  val: totals.d10 * 10 },
+        { label: 'Coins', count: null,       val: totals.coins }
+      ];
+
+      document.getElementById('denom-grid').innerHTML = denoms.map(d => `
+        <div class="note-box">
+          <div class="note-box-top">
+            <span>${d.label}</span>
+            ${d.count !== null ? `<span class="note-pcs num-tabular">&times;${d.count} pcs</span>` : '<span class="note-pcs">Misc</span>'}
+          </div>
+          <div class="note-val num-tabular">${formatINR(d.val)}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('recon-expected-cash').textContent = formatINR(totals.cash);
+      document.getElementById('recon-denom-total').textContent = formatINR(totals.denomTotal);
+
+      const diff = totals.denomTotal - totals.cash;
+      const diffEl = document.getElementById('recon-diff');
+      const statusPill = document.getElementById('denom-status-pill');
+      diffEl.textContent = (diff > 0 ? '+' : '') + formatINR(diff);
+
+      if (totals.cash === 0 && totals.denomTotal === 0) {
+        statusPill.className = 'rate-pill neutral'; statusPill.textContent = 'No Cash Data';
+        diffEl.style.color = 'var(--navy)';
+      } else if (diff === 0) {
+        statusPill.className = 'rate-pill good'; statusPill.textContent = '✓ Bundles Tallied';
+        diffEl.style.color = 'var(--green)';
+      } else {
+        statusPill.className = 'rate-pill mid'; statusPill.textContent = '⚠ Variance Found';
+        diffEl.style.color = 'var(--red)';
+      }
+
+      const mismatchedBoys = filtered.filter(r => r.denomTotal !== r.cash && (r.denomTotal > 0 || r.cash > 0));
+      const mismatchBox = document.getElementById('denom-mismatch-list');
+      if (mismatchedBoys.length > 0) {
+        mismatchBox.classList.remove('hidden');
+        mismatchBox.innerHTML = `<strong>Boys with Denomination vs COD Cash Difference:</strong><ul style="margin:4px 0 0;padding-left:18px;">` +
+          mismatchedBoys.map(b => `<li><strong>${escapeHtml(b.boyName)}</strong> (${b.date}): Denom = ${formatINR(b.denomTotal)} vs Cash = ${formatINR(b.cash)}</li>`).join('') + `</ul>`;
+      } else {
+        mismatchBox.classList.add('hidden');
+      }
+
+      window._currentExpectedCash = totals.cash;
+      document.getElementById('office-expected-display').textContent = formatINR(totals.cash);
+      loadOfficeMetaForCurrentFilter();
+      updateOfficeDepositCheck();
+    }
+
+    function renderPaymentsTab(passedPayments = null) {
+      const allFiltered = passedPayments || getFilteredPayments();
+      const modeFilter = document.getElementById('payment-mode-filter').value;
+
+      const modeTotals = { Cash: 0, 'Account / UPI': 0, 'Bank Deposit': 0, Other: 0 };
+      allFiltered.forEach(p => {
+        if (modeTotals[p.paymentMode] !== undefined) modeTotals[p.paymentMode] += p.amount;
+        else if (p.paymentMode.includes('UPI')) modeTotals['Account / UPI'] += p.amount;
+        else modeTotals.Other += p.amount;
+      });
+
+      document.getElementById('payment-mode-summary').innerHTML = Object.entries(modeTotals).map(([mode, amt]) => `
+        <div class="recon-box">
+          <div class="lbl">${mode}</div>
+          <div class="val num-tabular">${formatINR(amt)}</div>
+        </div>
+      `).join('');
+
+      const rows = modeFilter === 'ALL'
+        ? allFiltered
+        : allFiltered.filter(p => p.paymentMode === modeFilter || (modeFilter === 'Account / UPI' && p.paymentMode.includes('UPI')));
+
+      const tbody = document.getElementById('payments-tbody');
+      const empty = document.getElementById('payments-empty-state');
+      if (!rows.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = rows.map(p => `
+        <tr>
+          <td class="num-tabular">${p.date}</td>
+          <td style="font-weight:700">${escapeHtml(p.boyName)}</td>
+          <td><span class="rate-pill good">${escapeHtml(p.paymentMode)}</span></td>
+          <td class="text-right num-tabular" style="font-weight:800">${formatINR(p.amount)}</td>
+          <td class="num-tabular">${p.referenceUtr ? escapeHtml(p.referenceUtr) : '—'}</td>
+          <td>${p.receivedBy ? escapeHtml(p.receivedBy) : '—'}</td>
+          <td style="color:var(--muted)">${p.remarks ? escapeHtml(p.remarks) : '—'}</td>
+          <td class="text-center no-print"><button onclick="deletePaymentRecord('${p.id}')" class="btn-icon del">&#128465; Delete</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderLeaderboardTab(filtered) {
+      const byBoy = new Map();
+      filtered.forEach(r => {
+        if (!byBoy.has(r.boyName)) {
+          byBoy.set(r.boyName, { boyName: r.boyName, days: new Set(), assigned: 0, delivered: 0, pending: 0, pickups: 0, totalCod: 0, short: 0 });
+        }
+        const agg = byBoy.get(r.boyName);
+        agg.days.add(r.date); agg.assigned += r.assigned; agg.delivered += r.delivered;
+        agg.pending += r.pending; agg.pickups += r.pickups; agg.totalCod += r.totalCod; agg.short += r.short;
+      });
+
+      const list = Array.from(byBoy.values()).sort((a, b) => {
+        const rateA = a.assigned > 0 ? a.delivered / a.assigned : 0;
+        const rateB = b.assigned > 0 ? b.delivered / b.assigned : 0;
+        return rateB - rateA || b.delivered - a.delivered;
+      });
+
+      const tbody = document.getElementById('leaderboard-tbody');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="text-center" style="padding:24px;color:var(--muted)">No data available for leaderboard.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((b, idx) => {
+        const rate = b.assigned > 0 ? (b.delivered / b.assigned) * 100 : 0;
+        const badgeCls = rate >= 89 ? 'good' : 'mid';
+        return `
+          <tr>
+            <td class="num-tabular" style="font-weight:800;color:var(--muted)">#${idx + 1}</td>
+            <td style="font-weight:700">${escapeHtml(b.boyName)}</td>
+            <td class="text-center num-tabular">${b.days.size}</td>
+            <td class="text-right num-tabular">${b.assigned}</td>
+            <td class="text-right num-tabular" style="font-weight:700;color:var(--green)">${b.delivered}</td>
+            <td class="text-right num-tabular" style="color:var(--amber)">${b.pending}</td>
+            <td class="text-center"><span class="rate-pill ${badgeCls} num-tabular">${rate.toFixed(1)}%</span></td>
+            <td class="text-right num-tabular" style="color:var(--teal)">${b.pickups}</td>
+            <td class="text-right num-tabular" style="font-weight:700">${formatINR(b.totalCod)}</td>
+            <td class="text-right num-tabular" style="color:${b.short > 0 ? 'var(--red)' : 'var(--muted)'}">${formatINR(b.short)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openDetailModal(recordId) {
+      const r = reportsDB.find(item => item.id === recordId);
+      if (!r) return;
+      const delPct = r.assigned > 0 ? ((r.delivered / r.assigned) * 100).toFixed(1) : '0.0';
+      document.getElementById('detail-boy-name').textContent = `${r.boyName} – Full EOD Breakdown`;
+      document.getElementById('detail-date-sub').textContent = `Report Date: ${r.date} • Hub: ${r.hub}`;
+
+      document.getElementById('detail-modal-body').innerHTML = `
+        <div class="recon-summary-grid" style="margin-top:0;padding-top:0;border-top:none;">
+          <div class="recon-box"><div class="lbl">Assigned</div><div class="val num-tabular">${r.assigned}</div></div>
+          <div class="recon-box" style="background:var(--green-bg);border-color:var(--green-border);"><div class="lbl" style="color:var(--green)">Delivered (${delPct}%)</div><div class="val num-tabular" style="color:var(--green)">${r.delivered}</div></div>
+          <div class="recon-box" style="background:var(--amber-bg);border-color:var(--amber-border);"><div class="lbl" style="color:var(--amber)">Pending</div><div class="val num-tabular" style="color:var(--amber)">${r.pending}</div></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="recon-box"><div class="lbl">Pickups Completed</div><div class="val num-tabular" style="color:var(--teal)">${r.pickups}</div></div>
+          <div class="recon-box"><div class="lbl">Packed Shipments</div><div class="val num-tabular">${r.packed}</div></div>
+        </div>
+        <div style="background:var(--navy-mid);color:#fff;padding:14px;border-radius:12px;border-left:4px solid var(--orange);display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;"><span style="color:#94a3b8;">Total COD Expected:</span><strong class="num-tabular">${formatINR(r.totalCod)}</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:#94a3b8;">Account / UPI Collected:</span><strong class="num-tabular" style="color:#38bdf8">${formatINR(r.upi)}</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:#94a3b8;">COD Cash Handover:</span><strong class="num-tabular" style="color:#34d399">${formatINR(r.cash)}</strong></div>
+          <div style="display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #334155;"><span>Cash Short:</span><strong class="num-tabular" style="color:${r.short > 0 ? '#f87171' : '#34d399'}">${formatINR(r.short)}</strong></div>
+        </div>
+        <div class="setup-box">
+          <div style="display:flex;justify-content:space-between;"><strong>Cash Note Denominations</strong><strong style="color:var(--green)" class="num-tabular">Total: ${formatINR(r.denomTotal)}</strong></div>
+          <div class="notes-grid">
+            <div class="note-box"><div class="note-box-top"><span>₹500</span><span>&times;${r.d500}</span></div></div>
+            <div class="note-box"><div class="note-box-top"><span>₹200</span><span>&times;${r.d200}</span></div></div>
+            <div class="note-box"><div class="note-box-top"><span>₹100</span><span>&times;${r.d100}</span></div></div>
+            <div class="note-box"><div class="note-box-top"><span>₹50</span><span>&times;${r.d50}</span></div></div>
+            <div class="note-box"><div class="note-box-top"><span>₹20</span><span>&times;${r.d20}</span></div></div>
+            <div class="note-box"><div class="note-box-top"><span>₹10</span><span>&times;${r.d10}</span></div></div>
+            <div class="note-box" style="grid-column:span 2;"><div class="note-box-top"><span>Coins</span><span>${formatINR(r.coins)}</span></div></div>
+          </div>
+        </div>
+        <div class="setup-box" style="background:var(--amber-bg);border-color:var(--amber-border);">
+          <strong style="font-size:11px;text-transform:uppercase;color:#92400e;">Boy Remarks</strong>
+          <div>${r.remarks ? escapeHtml(r.remarks) : 'No remarks entered.'}</div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:8px;">
+          <button onclick="closeModal('detail-modal'); deleteRecord('${r.id}')" class="btn btn-red">&#128465; Delete This Report</button>
+          <button onclick="closeModal('detail-modal')" class="btn btn-dark">Close</button>
+        </div>
+      `;
+      openModal('detail-modal');
+    }
+
+    function renderRosterModalList() {
+      const container = document.getElementById('roster-edit-list');
+      if (!rosterList.length) { container.innerHTML = `<p style="color:var(--muted);text-align:center;">No boys in roster yet.</p>`; return; }
+      container.innerHTML = rosterList.map((name, idx) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:10px;background:#f8fafc;border:1px solid var(--border);">
+          <strong>${escapeHtml(name)}</strong>
+          <button onclick="removeRosterBoy(${idx})" class="btn-icon del">&#128465; Remove</button>
+        </div>
+      `).join('');
+    }
+
+    function addRosterBoy() {
+      const input = document.getElementById('new-roster-boy');
+      const name = input.value.trim();
+      if (!name) return;
+      if (!rosterList.some(n => n.toLowerCase() === name.toLowerCase())) {
+        rosterList.push(name); saveDB(); populateBoyFilterDropdown(); renderRosterModalList(); renderDashboard();
+      }
+      input.value = '';
+    }
+
+    function removeRosterBoy(idx) {
+      rosterList.splice(idx, 1); saveDB(); populateBoyFilterDropdown(); renderRosterModalList(); renderDashboard();
+    }
+
+    function syncRosterFromHistory() {
+      const set = new Set(rosterList.map(n => n.toLowerCase()));
+      reportsDB.forEach(r => {
+        if (r.boyName && r.boyName !== 'Admin Connection Test' && !set.has(r.boyName.toLowerCase())) {
+          rosterList.push(r.boyName); set.add(r.boyName.toLowerCase());
+        }
+      });
+      saveDB(); populateBoyFilterDropdown(); renderRosterModalList(); renderDashboard();
+      showToast('Roster updated from report history.', 'success');
+    }
+
+    function switchMainTab(tabKey) {
+      ['eod', 'denom', 'payments', 'trends'].forEach(k => {
+        document.getElementById(`view-tab-${k}`).classList.toggle('hidden', k !== tabKey);
+        document.getElementById(`nav-tab-${k}`).classList.toggle('active', k === tabKey);
+      });
+    }
+
+    function getCurrentMetaKey() {
+      const preset = document.getElementById('filter-preset').value;
+      return (preset === 'today' || preset === 'yesterday' || preset === 'single')
+        ? (document.getElementById('filter-date').value || 'default')
+        : 'all_or_range';
+    }
+
+    function loadOfficeMetaForCurrentFilter() {
+      const meta = officeMetaDB[getCurrentMetaKey()] || { physicalCash: '', cdmRef: '' };
+      document.getElementById('office-physical-cash').value = meta.physicalCash;
+      document.getElementById('office-cdm-ref').value = meta.cdmRef;
+    }
+
+    function saveOfficeMeta() {
+      officeMetaDB[getCurrentMetaKey()] = {
+        physicalCash: document.getElementById('office-physical-cash').value,
+        cdmRef: document.getElementById('office-cdm-ref').value
+      };
+      localStorage.setItem(META_STORAGE_KEY, JSON.stringify(officeMetaDB));
+    }
+
+    function autoFillOfficeCash() {
+      document.getElementById('office-physical-cash').value = window._currentExpectedCash || 0;
+      updateOfficeDepositCheck();
+    }
+
+    function updateOfficeDepositCheck() {
+      saveOfficeMeta();
+      const expected = window._currentExpectedCash || 0;
+      const rawInput = document.getElementById('office-physical-cash').value;
+      const diffEl = document.getElementById('office-deposit-diff');
+      if (rawInput === '') { diffEl.textContent = 'Enter Cash'; diffEl.style.color = 'var(--muted)'; return; }
+      const diff = (Number(rawInput) || 0) - expected;
+      diffEl.textContent = (diff > 0 ? '+' : '') + formatINR(diff);
+      diffEl.style.color = diff === 0 ? 'var(--green)' : 'var(--red)';
+    }
+
+    function openEntryModal(recordId = null) {
+      document.getElementById('entry-form').reset();
+      document.getElementById('edit-record-id').value = recordId || '';
+      if (recordId) {
+        const rec = reportsDB.find(r => r.id === recordId);
+        if (!rec) return;
+        document.getElementById('entry-modal-title').textContent = `Edit EOD Report – ${rec.boyName}`;
+        document.getElementById('form-date').value = rec.date;
+        document.getElementById('form-boy').value = rec.boyName;
+        document.getElementById('form-assigned').value = rec.assigned;
+        document.getElementById('form-delivered').value = rec.delivered;
+        document.getElementById('form-pickups').value = rec.pickups;
+        document.getElementById('form-packed').value = rec.packed;
+        document.getElementById('form-total-cod').value = rec.totalCod;
+        document.getElementById('form-upi').value = rec.upi;
+        document.getElementById('form-cash').value = rec.cash;
+        document.getElementById('d-500').value = rec.d500;
+        document.getElementById('d-200').value = rec.d200;
+        document.getElementById('d-100').value = rec.d100;
+        document.getElementById('d-50').value = rec.d50;
+        document.getElementById('d-20').value = rec.d20;
+        document.getElementById('d-10').value = rec.d10;
+        document.getElementById('d-coins').value = rec.coins;
+        document.getElementById('form-remarks').value = rec.remarks;
+      } else {
+        document.getElementById('entry-modal-title').textContent = 'Add Delivery Boy EOD Report';
+        document.getElementById('form-date').value = document.getElementById('filter-date').value || getTodayStr();
+      }
+      recalcEntryModal();
+      openModal('entry-modal');
+    }
+
+    function recalcEntryModal() {
+      const assigned = Math.max(0, Number(document.getElementById('form-assigned').value) || 0);
+      const delivered = Math.max(0, Number(document.getElementById('form-delivered').value) || 0);
+      document.getElementById('form-pending').value = Math.max(0, assigned - delivered);
+      document.getElementById('form-rate-preview').textContent = `${assigned > 0 ? ((delivered / assigned) * 100).toFixed(1) : '0.0'}%`;
+
+      const totalCod = Math.max(0, Number(document.getElementById('form-total-cod').value) || 0);
+      const upi = Math.max(0, Number(document.getElementById('form-upi').value) || 0);
+      const cash = Math.max(0, Number(document.getElementById('form-cash').value) || 0);
+      document.getElementById('form-short').value = Math.max(0, totalCod - (upi + cash));
+
+      const denomTotal =
+        (Number(document.getElementById('d-500').value) || 0) * 500 +
+        (Number(document.getElementById('d-200').value) || 0) * 200 +
+        (Number(document.getElementById('d-100').value) || 0) * 100 +
+        (Number(document.getElementById('d-50').value) || 0) * 50 +
+        (Number(document.getElementById('d-20').value) || 0) * 20 +
+        (Number(document.getElementById('d-10').value) || 0) * 10 +
+        (Number(document.getElementById('d-coins').value) || 0);
+      document.getElementById('form-denom-total').textContent = formatINR(denomTotal);
+    }
+
+    function saveManualEntry(event) {
+      event.preventDefault();
+      const oldId = document.getElementById('edit-record-id').value;
+      if (oldId) reportsDB = reportsDB.filter(r => r.id !== oldId);
+      const newRec = {
+        date: document.getElementById('form-date').value,
+        boy: document.getElementById('form-boy').value.trim(),
+        assigned: Number(document.getElementById('form-assigned').value) || 0,
+        delivered: Number(document.getElementById('form-delivered').value) || 0,
+        pending: Number(document.getElementById('form-pending').value) || 0,
+        picked: Number(document.getElementById('form-pickups').value) || 0,
+        packed: Number(document.getElementById('form-packed').value) || 0,
+        codTotal: Number(document.getElementById('form-total-cod').value) || 0,
+        codUpi: Number(document.getElementById('form-upi').value) || 0,
+        codCash: Number(document.getElementById('form-cash').value) || 0,
+        shortAmount: Number(document.getElementById('form-short').value) || 0,
+        n500: Number(document.getElementById('d-500').value) || 0,
+        n200: Number(document.getElementById('d-200').value) || 0,
+        n100: Number(document.getElementById('d-100').value) || 0,
+        n50: Number(document.getElementById('d-50').value) || 0,
+        n20: Number(document.getElementById('d-20').value) || 0,
+        n10: Number(document.getElementById('d-10').value) || 0,
+        coins: Number(document.getElementById('d-coins').value) || 0,
+        remarks: document.getElementById('form-remarks').value.trim()
+      };
+      mergeAllData([newRec], [], false);
+      closeModal('entry-modal');
+
+      const url = (localStorage.getItem(GSHEET_URL_KEY) || '').trim();
+      if (url) {
+        const body = new URLSearchParams();
+        body.set('payload', JSON.stringify({ report: newRec }));
+        fetch(url, { method: 'POST', mode: 'no-cors', body }).catch(() => {});
+      }
+      showToast(`Saved report for ${newRec.boy}.`, 'success');
+    }
+
+    let clearConfirmTimer = null;
+    function confirmClearAllData(evt) {
+      const btn = evt.target;
+      if (btn.dataset.armed === 'true') {
+        reportsDB = []; paymentsDB = []; officeMetaDB = {}; rosterList = [];
+        saveDB(); localStorage.removeItem(META_STORAGE_KEY);
+        populateBoyFilterDropdown(); renderDashboard();
+        btn.dataset.armed = 'false'; btn.textContent = 'Clear Local Cache';
+        showToast('Local dashboard cache & roster cleared.', 'info');
+      } else {
+        btn.dataset.armed = 'true'; btn.textContent = 'Click Again to Confirm!';
+        clearTimeout(clearConfirmTimer);
+        clearConfirmTimer = setTimeout(() => { btn.dataset.armed = 'false'; btn.textContent = 'Clear Local Cache'; }, 4000);
+      }
+    }
+
+    function parseCSVText(csvText) {
+      const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) return [];
+      const splitLine = (line) => {
+        const res = []; let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+          else if (ch === ',' && !inQ) { res.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+        res.push(cur.trim()); return res;
+      };
+      const headers = splitLine(lines[0]);
+      const out = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitLine(lines[i]);
+        if (cols.length < 2 || /^(total|grand total)/i.test(cols[0])) continue;
+        const obj = {};
+        headers.forEach((h, idx) => obj[h] = cols[idx] || '');
+        out.push(obj);
+      }
+      return out;
+    }
+
+    function parseRawContent(text, fileName = '') {
+      const t = text.trim();
+      if (!t) return { reports: [], payments: [] };
+      if (t.startsWith('{') || t.startsWith('[') || fileName.toLowerCase().endsWith('.json')) {
+        const parsed = JSON.parse(t);
+        if (Array.isArray(parsed)) return { reports: parsed, payments: [] };
+        return {
+          reports: parsed.reports || parsed.records || (parsed.boy || parsed.boyName ? [parsed] : []),
+          payments: parsed.payments || []
+        };
+      }
+      const rows = parseCSVText(t);
+      const reps = rows.filter(r => !r.Type || r.Type.toLowerCase() === 'daily');
+      const pays = rows.filter(r => r.Type && r.Type.toLowerCase() === 'payment').map(r => ({
+        date: r.Date, boy: r.Boy, mode: r['Payment mode'], amount: r.Amount, ref: r.Reference, receivedBy: r['Received by']
+      }));
+      return { reports: reps, payments: pays };
+    }
+
+    async function handleMultiFileUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      let reps = [], pays = [];
+      for (const file of files) {
+        try {
+          const parsed = parseRawContent(await file.text(), file.name);
+          reps = reps.concat(parsed.reports); pays = pays.concat(parsed.payments);
+        } catch (e) { showToast(`Error parsing ${file.name}`, 'error'); }
+      }
+      if (reps.length || pays.length) {
+        mergeAllData(reps, pays, false);
+        closeModal('offline-import-modal');
+        showToast(`Imported ${reps.length} reports & ${pays.length} payments.`, 'success');
+      }
+      event.target.value = '';
+    }
+
+    function handlePasteImport() {
+      try {
+        const parsed = parseRawContent(document.getElementById('paste-import-area').value);
+        if (!parsed.reports.length && !parsed.payments.length) { showToast('No valid records found.', 'error'); return; }
+        mergeAllData(parsed.reports, parsed.payments, false);
+        document.getElementById('paste-import-area').value = '';
+        closeModal('offline-import-modal');
+        showToast(`Merged ${parsed.reports.length} reports.`, 'success');
+      } catch (e) { showToast('Invalid CSV/JSON format.', 'error'); }
+    }
+
+    function exportMasterCSV() {
+      const filtered = getFilteredReports();
+      if (!filtered.length) { showToast('No reports in current filter to export.', 'error'); return; }
+      const headers = [
+        'Date', 'BoyName', 'Hub', 'Assigned', 'Delivered', 'Pending', 'DeliveryPct',
+        'Pickups', 'Packed', 'TotalDeliveredPacked', 'TotalCOD', 'AccountUPI', 'CodCash', 'Short',
+        'Note500', 'Note200', 'Note100', 'Note50', 'Note20', 'Note10', 'Coins', 'DenomTotal', 'Remarks'
+      ];
+      const rows = filtered.map(r => {
+        const pct = r.assigned > 0 ? ((r.delivered / r.assigned) * 100).toFixed(1) : '0.0';
+        return [
+          r.date, `"${r.boyName.replace(/"/g, '""')}"`, `"${r.hub}"`,
+          r.assigned, r.delivered, r.pending, pct,
+          r.pickups, r.packed, r.totalDeliveredPacked, r.totalCod, r.upi, r.cash, r.short,
+          r.d500, r.d200, r.d100, r.d50, r.d20, r.d10, r.coins, r.denomTotal,
+          `"${r.remarks.replace(/"/g, '""')}"`
+        ].join(',');
+      });
+      const blob = new Blob(['\ufeff' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `TIU_DC_Master_EOD_${document.getElementById('filter-date').value || getTodayStr()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filtered.length} rows to CSV.`, 'success');
+    }
+
+    function exportMasterJSON() {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), roster: rosterList, reports: reportsDB, payments: paymentsDB }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `TIU_DC_Admin_Backup_${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Full Admin JSON backup downloaded.', 'success');
+    }
+
+    function copyWhatsAppSummary() {
+      const filtered = getFilteredReports();
+      if (!filtered.length) { showToast('No reports in current view to copy.', 'error'); return; }
+      const totals = filtered.reduce((acc, r) => {
+        acc.assigned += r.assigned; acc.delivered += r.delivered; acc.pending += r.pending;
+        acc.pickups += r.pickups; acc.packed += r.packed; acc.totalCod += r.totalCod;
+        acc.upi += r.upi; acc.cash += r.cash; acc.short += r.short;
+        acc.d500 += r.d500; acc.d200 += r.d200; acc.d100 += r.d100;
+        acc.d50 += r.d50; acc.d20 += r.d20; acc.d10 += r.d10; acc.coins += r.coins;
+        return acc;
+      }, { assigned: 0, delivered: 0, pending: 0, pickups: 0, packed: 0, totalCod: 0, upi: 0, cash: 0, short: 0, d500: 0, d200: 0, d100: 0, d50: 0, d20: 0, d10: 0, coins: 0 });
+
+      const rate = totals.assigned > 0 ? ((totals.delivered / totals.assigned) * 100).toFixed(1) : '0.0';
+      const preset = document.getElementById('filter-preset').value;
+      const dateHeader = (preset === 'today' || preset === 'yesterday' || preset === 'single') ? document.getElementById('filter-date').value : 'Consolidated';
+      const boyLines = filtered.map(r => {
+        const bRate = r.assigned > 0 ? ((r.delivered / r.assigned) * 100).toFixed(0) : '0';
+        const shortTag = r.short > 0 ? ` | Short: ₹${r.short}` : '';
+        return `• *${r.boyName}*: ${r.delivered}/${r.assigned} (${bRate}%) | Pkp: ${r.pickups} | Cash: ₹${r.cash} | UPI: ₹${r.upi}${shortTag}`;
+      }).join('\n');
+
+      const notesLine = `500×${totals.d500}, 200×${totals.d200}, 100×${totals.d100}, 50×${totals.d50}, 20×${totals.d20}, 10×${totals.d10}, Coins:₹${totals.coins}`;
+      const cdmRef = document.getElementById('office-cdm-ref').value.trim();
+      const msg = [
+        `*TIU DC – LIVE MASTER EOD REPORT (${dateHeader})*`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `📦 *Assigned:* ${totals.assigned} | *Delivered:* ${totals.delivered} | *Pending:* ${totals.pending}`,
+        `📈 *Team Delivery %:* ${rate}% _(Excl. Pickups)_`,
+        `🔄 *Pickups:* ${totals.pickups} | *Packed:* ${totals.packed}`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `💰 *Total COD:* ₹${totals.totalCod.toLocaleString('en-IN')}`,
+        `💵 *COD Cash:* ₹${totals.cash.toLocaleString('en-IN')}`,
+        `📲 *Account/UPI:* ₹${totals.upi.toLocaleString('en-IN')}`,
+        `⚠️ *Total Short:* ₹${totals.short.toLocaleString('en-IN')}`,
+        `🧾 *Notes:* ${notesLine}`,
+        cdmRef ? `🏦 *CDM Ref:* ${cdmRef}` : '',
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `*BOY-WISE BREAKDOWN:*`,
+        boyLines
+      ].filter(Boolean).join('\n');
+
+      copyTextFallback(msg);
+      showToast('WhatsApp Office EOD Summary copied to clipboard!', 'success');
+    }
+
+    function copyAppsScriptCode() {
+      copyTextFallback(document.getElementById('apps-script-code').textContent);
+      showToast('Google Apps Script code copied!', 'success');
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    }
+
+    function openModal(id) {
+      if (id === 'roster-modal') renderRosterModalList();
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function loadDemoData() {
+      const today = getTodayStr();
+      mergeAllData([
+        { date: today, boy: 'Ravi', hub: 'TIU DC', assigned: 48, delivered: 45, pending: 3, picked: 7, packed: 6, codTotal: 16400, codUpi: 6900, codCash: 9500, shortAmount: 0, n500: 15, n200: 6, n100: 6, n50: 4, remarks: '3 door locked' },
+        { date: today, boy: 'Subramanyam Rupa', hub: 'TIU DC', assigned: 52, delivered: 48, pending: 4, picked: 9, packed: 9, codTotal: 19200, codUpi: 8200, codCash: 11000, shortAmount: 0, n500: 18, n200: 8, n100: 4, remarks: 'All COD cash & UPI tallied' },
+        { date: today, boy: 'Rajesh K', hub: 'TIU DC', assigned: 40, delivered: 33, pending: 7, picked: 5, packed: 4, codTotal: 12100, codUpi: 4400, codCash: 7500, shortAmount: 200, n500: 12, n200: 5, n100: 3, n50: 4, remarks: '₹200 UPI pending' },
+        { date: today, boy: 'Mahesh V', hub: 'TIU DC', assigned: 42, delivered: 39, pending: 3, picked: 6, packed: 6, codTotal: 13800, codUpi: 5800, codCash: 8000, shortAmount: 0, n500: 14, n200: 3, n100: 3, n50: 2, remarks: 'Smooth route' }
+      ], [
+        { date: today, boy: 'Ravi', mode: 'Cash', amount: 9500, ref: 'Office Handover', receivedBy: 'DC Cashier', remarks: 'Full cash handed over' },
+        { date: today, boy: 'Subramanyam Rupa', mode: 'Bank Deposit', amount: 11000, ref: 'HDFC-CDM-9921', receivedBy: 'CDM Machine', remarks: 'Slip attached' }
+      ], false);
+      showToast('Loaded sample TIU DC team reports & payments.', 'success');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadDB();
+      document.getElementById('filter-date').value = getTodayStr();
+      populateBoyFilterDropdown();
+      renderDashboard();
+      handleAutoRefreshChange();
+      if (localStorage.getItem(GSHEET_URL_KEY)) syncFromCloud(true);
+    });
+  </script>
+</body>
+</html>
